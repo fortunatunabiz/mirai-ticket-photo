@@ -180,6 +180,17 @@
         box-shadow: 0 0 0 999px rgba(20, 10, 0, 0.5);
         pointer-events: none;
       }
+      .guide .gmark {
+        position: absolute; width: 15px; height: 15px;
+        background: #000000; border: 2px solid #ffffff;
+        box-shadow: 0 0 0 1.5px rgba(0, 0, 0, 0.55);
+      }
+      .guide .gmark.tl { left: 5px; top: 5px; }
+      .guide .gmark.tr { right: 5px; top: 5px; }
+      .guide .gmark.br { right: 5px; bottom: 5px; }
+      .guide .gmark.bl { left: 5px; bottom: 5px; }
+      .mark-spec-fig { margin: 12px 0 4px; text-align: center; }
+      .mark-spec-fig svg { max-width: 300px; width: 100%; height: auto; }
 
 
       /* ---------- card ID ---------- */
@@ -319,13 +330,13 @@
             <span class="badge">2</span>
             <h2>チケットの表面を撮影<span class="req">必須</span></h2>
           </div>
-          <p class="hint">「撮影する」を押すとカメラとガイド枠が出ます。カードを枠に合わせて、もう一度「撮影する」を押してください。枠の内側だけが自動で切り取られ、明るさも自動で整います。撮影すると、<strong>白枠だけに切り取った状態</strong>がそのまま下に表示されますので、送信前にご確認ください。カード右上のIDも自動で読み取ります。</p>
+          <p class="hint">「撮影する」を押すとカメラとガイド枠が出ます。カード四隅の<strong>黒い四角の印</strong>が、枠の四隅の印に合うように合わせて、もう一度「撮影する」を押してください。四隅の印を自動で見つけて、傾きとゆがみをまっすぐに直して切り取ります。明るさも自動で整います。撮影すると、<strong>まっすぐに切り取った状態</strong>がそのまま下に表示されますので、送信前にご確認ください。カード右上のIDも自動で読み取ります。</p>
           <div class="camera" id="camera-view" hidden>
             <div class="camera-stage">
               <video id="camera-video" autoplay playsinline muted></video>
-              <div class="guide" id="camera-guide"></div>
+              <div class="guide" id="camera-guide"><span class="gmark tl"></span><span class="gmark tr"></span><span class="gmark br"></span><span class="gmark bl"></span></div>
             </div>
-            <p class="hint">カード全体が白い枠の中に入るように合わせてください。</p>
+            <p class="hint">カード四隅の黒い四角が、枠の四隅にある黒い四角の位置に重なるように合わせてください。四角が4つとも枠の中に入っていれば、多少傾いていても自動でまっすぐに直ります。</p>
           </div>
           <input type="file" id="file-camera" accept="image/*" capture="environment" hidden />
           <button type="button" class="shoot-btn" id="btn-shoot">
@@ -335,7 +346,7 @@
           <figure class="preview" id="preview">
             <p class="preview-label">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>
-              送信前の確認（白枠だけに切り取りました）
+              送信前の確認（まっすぐに切り取りました）
             </p>
             <img id="preview-img" alt="白枠だけに切り取った、送信前のみらいチケット表面の写真" />
             <figcaption>
@@ -343,6 +354,7 @@
               <button type="button" class="retake" id="btn-retake">撮り直す</button>
             </figcaption>
           </figure>
+          <p class="hint" id="crop-note" hidden></p>
           <p class="hint" id="adjust-note" hidden></p>
           <div class="id-block" id="id-block" hidden>
             <div class="field">
@@ -389,7 +401,7 @@
           本部向け設定（受け口の接続・店舗用URL発行）
         </summary>
         <div class="admin-body">
-          <p>お客様の画面はこのページのまま、送信の受け取りは裏側の<strong>Google Apps Script</strong>が担当します。写真はGoogleドライブの「みらいチケット撮影」フォルダへ<strong>店舗ごとのフォルダ</strong>に保存され、スプレッドシート「みらいチケット送信アプリ」の「送信記録」に「受信日時・店舗・Gmail・写真URL・ファイル名・カードID・購入者名」が1行ずつ記録されます。購入者名は、カード表面の「○○より」に書くお名前としてお客様に入力していただくもので、送信データの「name」として一緒に送られます。カードIDは撮影した写真の右上から自動で読み取り、お客様が確認・修正したうえで送信されます。</p>
+          <p>お客様の画面はこのページのまま、送信の受け取りは裏側の<strong>Google Apps Script</strong>が担当します。写真はGoogleドライブの「みらいチケット撮影」フォルダへ<strong>店舗ごとのフォルダ</strong>に保存され、スプレッドシート「みらいチケット送信アプリ」の「送信記録」に「受信日時・店舗・Gmail・写真URL・ファイル名・カードID・購入者名」が1行ずつ記録されます。購入者名は、カード表面の「○○より」に書くお名前としてお客様に入力していただくもので、送信データの「name」として一緒に送られます。カードIDは撮影した写真の右上から自動で読み取り、お客様が確認・修正したうえで送信されます。写真の切り取りは、カード四隅の黒い四角の印を検出して傾きとゆがみをまっすぐに直す方式です（印の仕様は下の「3. カード四隅の印の仕様」をご覧ください）。</p>
 
           <h3>1. 受け口（Apps Script）— 接続済み</h3>
           <p>受け口は2026年11月28日にデプロイ済みで、このページには接続されています。お客様が送信すると、そのままドライブ保存と記録が行われます。送信先はこのページに組み込まれた受け口だけに固定されており、URLから変更されることはありません。</p>
@@ -408,6 +420,28 @@
           </div>
 
           <p>※ お客様向けには、手順2で発行した店舗用URLをお使いください。</p>
+
+          <h3>3. カード四隅の印の仕様（自動でまっすぐ切り取るため）</h3>
+          <p>撮影した写真は、カード四隅の印を自動で見つけて、傾きと遠近のゆがみをまっすぐに直してから切り取ります。印は次の仕様が一番読み取りやすく、確実です。</p>
+          <div class="mark-spec-fig" aria-hidden="true">
+            <svg viewBox="0 0 300 190">
+              <rect x="10" y="10" width="280" height="170" rx="12" fill="#ffffff" stroke="#c9b299" stroke-width="2"/>
+              <rect x="10" y="10" width="26" height="26" fill="#000000"/>
+              <rect x="264" y="10" width="26" height="26" fill="#000000"/>
+              <rect x="264" y="154" width="26" height="26" fill="#000000"/>
+              <rect x="10" y="154" width="26" height="26" fill="#000000"/>
+              <text x="150" y="90" text-anchor="middle" font-size="14" fill="#7d6753">カード表面</text>
+              <text x="150" y="112" text-anchor="middle" font-size="11" fill="#7d6753">四隅に黒い四角を配置</text>
+            </svg>
+          </div>
+          <ol>
+            <li><strong>形は「黒く塗りつぶした四角」</strong>が最適です。輪郭だけの四角（□）や丸よりも、塗りつぶした四角は面積と中心位置が安定して分かるため、検出が確実になります。</li>
+            <li><strong>大きさは1辺8〜10mm</strong>を目安にしてください。小さすぎると写真の中で見つけにくくなります。</li>
+            <li><strong>位置は四隅すべて</strong>に、四角の外側の角をカードの角にぴったり合わせて配置してください（この位置を基準に四隅を復元します）。</li>
+            <li><strong>四角の内側の周りは白のまま</strong>にして、文字や模様を近づけないでください。白との境目がはっきりするほど読み取りやすくなります。</li>
+            <li><strong>色は真っ黒</strong>で、つやのない印刷が向いています。光が反射すると白く飛んで見つけにくくなります。</li>
+          </ol>
+          <p>印が4つとも写っていれば、カードが傾いていても自動でまっすぐに直ります。印が見つからなかった場合は、これまで通りガイド枠の範囲で切り取ります。</p>
         </div>
       </details>
 
@@ -503,7 +537,7 @@
           cameraOpen = false;
         }
 
-        /* シャッター：ガイド枠の内側だけを切り取る */
+        /* シャッター：まず全体を撮り、四隅の印からまっすぐに切り取る */
         function takePhoto() {
           if (!video.videoWidth || !video.videoHeight) return;
           var stage = video.getBoundingClientRect();
@@ -520,13 +554,12 @@
           if (sx + sw > video.videoWidth) sw = video.videoWidth - sx;
           if (sy + sh > video.videoHeight) sh = video.videoHeight - sy;
           if (sw < 10 || sh < 10) return;
-          var outScale = Math.min(1, 1600 / Math.max(sw, sh));
-          var canvas = document.createElement("canvas");
-          canvas.width = Math.round(sw * outScale);
-          canvas.height = Math.round(sh * outScale);
-          canvas.getContext("2d").drawImage(video, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
+          var full = document.createElement("canvas");
+          full.width = video.videoWidth;
+          full.height = video.videoHeight;
+          full.getContext("2d").drawImage(video, 0, 0);
           closeCamera();
-          finishPhoto(canvas);
+          processCapture(full, { x: sx, y: sy, w: sw, h: sh });
         }
 
         /* 標準カメラ（ファイル入力）で撮った場合 */
@@ -536,17 +569,206 @@
           reader.onload = function () {
             var img = new Image();
             img.onload = function () {
-              var max = 1600;
+              var max = 2000;
               var scale = Math.min(1, max / Math.max(img.width, img.height));
               var canvas = document.createElement("canvas");
               canvas.width = Math.round(img.width * scale);
               canvas.height = Math.round(img.height * scale);
               canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
-              finishPhoto(canvas);
+              processCapture(canvas, null);
             };
             img.src = reader.result;
           };
           reader.readAsDataURL(file);
+        }
+
+        /* ----- 四隅の印（黒い四角）を検出して、まっすぐに切り取る ----- */
+        /* 印の仕様：四隅に黒く塗りつぶした四角。四角の外側の角がカードの角に一致する前提で、
+           検出した四角の中心から、カード本来の角の位置を復元する */
+        function processCapture(full, guideRect) {
+          var quad = null;
+          try { quad = detectMarkers(full, guideRect); } catch (e) { quad = null; }
+          if (quad) {
+            var warped = null;
+            try { warped = warpPerspective(full, quad); } catch (e) { warped = null; }
+            if (warped) { finishPhoto(warped, "marker"); return; }
+          }
+          var canvas;
+          if (guideRect) {
+            var outScale = Math.min(1, 1600 / Math.max(guideRect.w, guideRect.h));
+            canvas = document.createElement("canvas");
+            canvas.width = Math.round(guideRect.w * outScale);
+            canvas.height = Math.round(guideRect.h * outScale);
+            canvas.getContext("2d").drawImage(full, guideRect.x, guideRect.y, guideRect.w, guideRect.h, 0, 0, canvas.width, canvas.height);
+            finishPhoto(canvas, "guide");
+          } else {
+            var s2 = Math.min(1, 1600 / Math.max(full.width, full.height));
+            canvas = document.createElement("canvas");
+            canvas.width = Math.round(full.width * s2);
+            canvas.height = Math.round(full.height * s2);
+            canvas.getContext("2d").drawImage(full, 0, 0, canvas.width, canvas.height);
+            finishPhoto(canvas, "none");
+          }
+        }
+
+        /* 四隅それぞれの探索範囲の中で「濃い黒のまとまり」の重心を探す */
+        function detectMarkers(canvas, guideRect) {
+          var maxDim = 720;
+          var sc = Math.min(1, maxDim / Math.max(canvas.width, canvas.height));
+          var aw = Math.max(2, Math.round(canvas.width * sc));
+          var ah = Math.max(2, Math.round(canvas.height * sc));
+          var small = document.createElement("canvas");
+          small.width = aw; small.height = ah;
+          var sctx = small.getContext("2d");
+          sctx.drawImage(canvas, 0, 0, aw, ah);
+          var data = sctx.getImageData(0, 0, aw, ah).data;
+
+          var wins;
+          if (guideRect) {
+            var gx = guideRect.x * sc, gy = guideRect.y * sc;
+            var gw = guideRect.w * sc, gh = guideRect.h * sc;
+            wins = [
+              { x0: gx,           y0: gy,           x1: gx + gw * 0.32, y1: gy + gh * 0.45 },
+              { x0: gx + gw * 0.68, y0: gy,           x1: gx + gw,      y1: gy + gh * 0.45 },
+              { x0: gx + gw * 0.68, y0: gy + gh * 0.55, x1: gx + gw,      y1: gy + gh },
+              { x0: gx,           y0: gy + gh * 0.55, x1: gx + gw * 0.32, y1: gy + gh }
+            ];
+          } else {
+            wins = [
+              { x0: 0,          y0: 0,          x1: aw * 0.38, y1: ah * 0.38 },
+              { x0: aw * 0.62,  y0: 0,          x1: aw,        y1: ah * 0.38 },
+              { x0: aw * 0.62,  y0: ah * 0.62,  x1: aw,        y1: ah },
+              { x0: 0,          y0: ah * 0.62,  x1: aw * 0.38, y1: ah }
+            ];
+          }
+
+          function isDark(x, y) {
+            var i = (y * aw + x) * 4;
+            return (0.2126 * data[i] + 0.7152 * data[i + 1] + 0.0722 * data[i + 2]) < 100;
+          }
+
+          var centers = [];
+          for (var k = 0; k < 4; k++) {
+            var w = wins[k];
+            var x0 = Math.max(0, Math.floor(w.x0)), x1 = Math.min(aw - 1, Math.ceil(w.x1));
+            var y0 = Math.max(0, Math.floor(w.y0)), y1 = Math.min(ah - 1, Math.ceil(w.y1));
+            var area = Math.max(1, (x1 - x0) * (y1 - y0));
+            var cnt = 0, sumX = 0, sumY = 0;
+            for (var y = y0; y <= y1; y++) {
+              for (var x = x0; x <= x1; x++) {
+                if (isDark(x, y)) { cnt++; sumX += x; sumY += y; }
+              }
+            }
+            if (cnt < area * 0.008 || cnt > area * 0.6) return null;
+            var cx = sumX / cnt, cy = sumY / cnt;
+            /* 重心の近くにある黒だけでもう一度重心を取り直し、背景の黒を切り離す */
+            var radius = Math.max(x1 - x0, y1 - y0) * 0.45;
+            var cnt2 = 0, sumX2 = 0, sumY2 = 0;
+            for (var y2 = y0; y2 <= y1; y2++) {
+              for (var x2 = x0; x2 <= x1; x2++) {
+                var dx = x2 - cx, dy = y2 - cy;
+                if (dx * dx + dy * dy <= radius * radius && isDark(x2, y2)) { cnt2++; sumX2 += x2; sumY2 += y2; }
+              }
+            }
+            if (cnt2 < area * 0.006) return null;
+            centers.push({ x: (sumX2 / cnt2) / sc, y: (sumY2 / cnt2) / sc });
+          }
+
+          /* 四角形として妥当か（面積と辺の長さ）を確認 */
+          var quadArea = 0;
+          for (var a = 0; a < 4; a++) {
+            var p = centers[a], q = centers[(a + 1) % 4];
+            quadArea += p.x * q.y - q.x * p.y;
+          }
+          quadArea = Math.abs(quadArea) / 2;
+          if (quadArea < canvas.width * canvas.height * 0.12) return null;
+          for (var b = 0; b < 4; b++) {
+            var p1 = centers[b], p2 = centers[(b + 1) % 4];
+            var dist = Math.sqrt((p2.x - p1.x) * (p2.x - p1.x) + (p2.y - p1.y) * (p2.y - p1.y));
+            if (dist < Math.min(canvas.width, canvas.height) * 0.25) return null;
+          }
+
+          /* 四角の中心はカードの角より内側にあるので、中心から外側へ広げて角を復元する。
+             横方向より縦方向のほうが、カードの寸法に対して印の入り込み割合が大きい */
+          var ccx = (centers[0].x + centers[1].x + centers[2].x + centers[3].x) / 4;
+          var ccy = (centers[0].y + centers[1].y + centers[2].y + centers[3].y) / 4;
+          return centers.map(function (pt) {
+            return {
+              x: ccx + (pt.x - ccx) * 1.09,
+              y: ccy + (pt.y - ccy) * 1.16
+            };
+          });
+        }
+
+        /* 射影変換（ホモグラフィ）を解く：src4点 → dst4点 */
+        function solveHomography(src, dst) {
+          var A = [], bv = [];
+          for (var i = 0; i < 4; i++) {
+            var x = src[i].x, y = src[i].y, u = dst[i].x, v = dst[i].y;
+            A.push([x, y, 1, 0, 0, 0, -u * x, -u * y]); bv.push(u);
+            A.push([0, 0, 0, x, y, 1, -v * x, -v * y]); bv.push(v);
+          }
+          for (var col = 0; col < 8; col++) {
+            var piv = col;
+            for (var r = col + 1; r < 8; r++) {
+              if (Math.abs(A[r][col]) > Math.abs(A[piv][col])) piv = r;
+            }
+            if (Math.abs(A[piv][col]) < 1e-10) return null;
+            var tmpA = A[col]; A[col] = A[piv]; A[piv] = tmpA;
+            var tmpB = bv[col]; bv[col] = bv[piv]; bv[piv] = tmpB;
+            for (var r2 = 0; r2 < 8; r2++) {
+              if (r2 === col) continue;
+              var f = A[r2][col] / A[col][col];
+              if (f === 0) continue;
+              for (var c2 = col; c2 < 8; c2++) A[r2][c2] -= f * A[col][c2];
+              bv[r2] -= f * bv[col];
+            }
+          }
+          var h = [];
+          for (var k2 = 0; k2 < 8; k2++) h.push(bv[k2] / A[k2][k2]);
+          return h;
+        }
+
+        /* 四隅の点を基準に、カード比率（85.6×54）の長方形へまっすぐ貼り直す */
+        function warpPerspective(srcCanvas, quad) {
+          var W = 1200;
+          var H = Math.round(W * 54 / 85.6);
+          var dst = [
+            { x: 0, y: 0 }, { x: W, y: 0 }, { x: W, y: H }, { x: 0, y: H }
+          ];
+          var h = solveHomography(dst, quad); /* 出力→入力 の対応で解く */
+          if (!h) return null;
+          var sctx = srcCanvas.getContext("2d");
+          var sData = sctx.getImageData(0, 0, srcCanvas.width, srcCanvas.height);
+          var sd = sData.data, sw = srcCanvas.width, sh = srcCanvas.height;
+          var out = document.createElement("canvas");
+          out.width = W; out.height = H;
+          var octx = out.getContext("2d");
+          var oImg = octx.createImageData(W, H);
+          var od = oImg.data;
+          for (var y = 0; y < H; y++) {
+            for (var x = 0; x < W; x++) {
+              var den = h[6] * x + h[7] * y + 1;
+              var sx = (h[0] * x + h[1] * y + h[2]) / den;
+              var sy = (h[3] * x + h[4] * y + h[5]) / den;
+              var oi = (y * W + x) * 4;
+              if (sx < 0 || sy < 0 || sx >= sw - 1 || sy >= sh - 1) {
+                od[oi] = 255; od[oi + 1] = 255; od[oi + 2] = 255; od[oi + 3] = 255;
+                continue;
+              }
+              var xi = Math.floor(sx), yi = Math.floor(sy);
+              var fx = sx - xi, fy = sy - yi;
+              var i00 = (yi * sw + xi) * 4, i10 = i00 + 4, i01 = i00 + sw * 4, i11 = i01 + 4;
+              for (var ch = 0; ch < 3; ch++) {
+                var top = sd[i00 + ch] * (1 - fx) + sd[i10 + ch] * fx;
+                var bot = sd[i01 + ch] * (1 - fx) + sd[i11 + ch] * fx;
+                od[oi + ch] = top * (1 - fy) + bot * fy;
+              }
+              od[oi + 3] = 255;
+            }
+          }
+          octx.putImageData(oImg, 0, 0);
+          return out;
         }
 
         /* ----- 明るさの自動補正（平均の明るさを目安に整える） ----- */
@@ -580,13 +802,24 @@
         }
 
         /* ----- 撮影後の共通処理：補正→プレビュー→ID読み取り ----- */
-        function finishPhoto(canvas) {
+        function finishPhoto(canvas, cropMode) {
           var adj = correctBrightness(canvas);
           photoData = canvas.toDataURL("image/jpeg", 0.85);
           capturedAt = new Date();
           photoName = buildPhotoName("");
           document.getElementById("preview-img").src = photoData;
-          document.getElementById("preview-name").textContent = "この状態で送信されます";
+          document.getElementById("preview-name").textContent =
+            cropMode === "marker" ? "四隅の印を見つけて、まっすぐに切り取りました。この状態で送信されます" : "この状態で送信されます";
+          var cropNote = document.getElementById("crop-note");
+          if (cropMode === "guide") {
+            cropNote.textContent = "四隅の印が見つからなかったため、ガイド枠の範囲で切り取りました。四隅の黒い四角が4つとも入るように撮り直すと、自動でまっすぐに直ります。";
+            cropNote.hidden = false;
+          } else if (cropMode === "none") {
+            cropNote.textContent = "四隅の印が見つからなかったため、写真全体のまま表示しています。四隅の黒い四角が4つとも入るように撮り直すと、自動でまっすぐに切り取ります。";
+            cropNote.hidden = false;
+          } else {
+            cropNote.hidden = true;
+          }
           var previewEl = document.getElementById("preview");
           previewEl.classList.add("show");
           previewEl.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -798,6 +1031,7 @@
           document.getElementById("ticket-id").value = "";
           document.getElementById("id-status").textContent = "";
           document.getElementById("id-block").hidden = true;
+          document.getElementById("crop-note").hidden = true;
           document.getElementById("adjust-note").hidden = true;
           document.getElementById("preview").classList.remove("show");
           document.getElementById("done-view").hidden = true;
