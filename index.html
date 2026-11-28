@@ -1,0 +1,582 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>みらいチケット撮影アプリ（お客様用）</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;500;700;800&display=swap" rel="stylesheet" />
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+    <style>
+      :root {
+        --bg: #fff8f1;
+        --surface: #ffffff;
+        --surface-soft: #fff1e3;
+        --ink: #33241a;
+        --muted: #7d6753;
+        --accent: #ef6c1a;
+        --accent-deep: #d3540a;
+        --accent-ink: #ffffff;
+        --accent-soft: #ffe7d2;
+        --line: #f0dcc6;
+        --ok: #1e8e4f;
+        --ok-soft: #e2f4e8;
+        --warn-bg: #fff3d1;
+        --warn-ink: #7a5a12;
+        --danger: #c93a2e;
+        --code-bg: #2b1c10;
+        --code-ink: #ffe9d2;
+        --shadow: 0 10px 30px rgba(160, 84, 20, 0.12);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #1e150e;
+          --surface: #2b1e12;
+          --surface-soft: #352514;
+          --ink: #f8ecdc;
+          --muted: #c8ab8d;
+          --accent: #ff8a3d;
+          --accent-deep: #ff8a3d;
+          --accent-ink: #2a1602;
+          --accent-soft: #402a15;
+          --line: #4a3420;
+          --ok: #5fce8d;
+          --ok-soft: #1d3325;
+          --warn-bg: #3d3112;
+          --warn-ink: #f0d489;
+          --danger: #ff8a7a;
+          --code-bg: #17100a;
+          --code-ink: #ffd9ae;
+          --shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+        }
+      }
+      * { box-sizing: border-box; }
+      html { -webkit-text-size-adjust: 100%; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: "M PLUS Rounded 1c", "Hiragino Maru Gothic ProN", "Hiragino Sans", sans-serif;
+        line-height: 1.7;
+      }
+      button, input, select, textarea { font: inherit; color: inherit; }
+      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2.75rem; }
+
+      .wrap { max-width: 560px; margin: 0 auto; padding: 20px 16px 56px; }
+
+      /* ---------- header ---------- */
+      .store-chip {
+        display: inline-flex; align-items: center; gap: 8px;
+        background: var(--accent-soft); color: var(--accent-deep);
+        font-weight: 800; font-size: 0.95rem;
+        padding: 8px 16px; border-radius: 999px;
+      }
+      .store-chip svg { width: 18px; height: 18px; flex: none; }
+      h1 {
+        font-size: 1.55rem; line-height: 1.45; font-weight: 800;
+        margin: 16px 0 8px; letter-spacing: 0.01em;
+      }
+      .lead { margin: 0 0 20px; color: var(--muted); font-size: 0.98rem; }
+
+      .steps { display: flex; gap: 6px; margin: 0 0 22px; padding: 0; list-style: none; }
+      .steps li {
+        flex: 1; display: flex; align-items: center; gap: 7px;
+        font-size: 0.85rem; font-weight: 700; color: var(--muted);
+      }
+      .steps .num {
+        width: 26px; height: 26px; flex: none; border-radius: 50%;
+        display: grid; place-items: center;
+        background: var(--surface); border: 2px solid var(--line);
+        font-size: 0.8rem; font-weight: 800;
+      }
+      .steps li.on { color: var(--ink); }
+      .steps li.on .num { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+      .steps li.done .num { background: var(--ok); border-color: var(--ok); color: #fff; }
+
+      /* ---------- cards ---------- */
+      .card {
+        background: var(--surface); border: 1px solid var(--line);
+        border-radius: 20px; padding: 20px; margin-bottom: 16px;
+        box-shadow: var(--shadow);
+      }
+      .card-head { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+      .card-head .badge {
+        width: 30px; height: 30px; flex: none; border-radius: 10px;
+        background: var(--accent-soft); color: var(--accent-deep);
+        display: grid; place-items: center; font-weight: 800; font-size: 0.95rem;
+      }
+      .card-head h2 { font-size: 1.08rem; margin: 0; font-weight: 800; }
+      .req {
+        font-size: 0.72rem; font-weight: 800; color: var(--accent-ink);
+        background: var(--accent); border-radius: 6px; padding: 2px 8px; margin-left: 2px;
+        vertical-align: 2px;
+      }
+      .hint { margin: 6px 0 0; font-size: 0.86rem; color: var(--muted); }
+
+      .field { margin-top: 12px; }
+      .field input[type="email"] {
+        width: 100%; padding: 12px 14px;
+        border: 2px solid var(--line); border-radius: 12px;
+        background: var(--surface); font-size: 1rem;
+      }
+      .field input:focus { outline: none; border-color: var(--accent); }
+      .error { display: none; margin: 8px 0 0; font-size: 0.88rem; font-weight: 700; color: var(--danger); }
+      .error.show { display: block; }
+
+      /* ---------- camera ---------- */
+      .shoot-btn {
+        width: 100%; margin-top: 14px; padding: 18px 16px;
+        border: none; border-radius: 16px; cursor: pointer;
+        background: var(--accent); color: var(--accent-ink);
+        font-size: 1.1rem; font-weight: 800;
+        display: flex; align-items: center; justify-content: center; gap: 10px;
+      }
+      .shoot-btn svg { width: 26px; height: 26px; }
+      .shoot-btn:active { background: var(--accent-deep); }
+      .album-btn {
+        width: 100%; margin-top: 10px; padding: 10px 16px;
+        border: 2px solid var(--line); border-radius: 16px; cursor: pointer;
+        background: var(--surface); color: var(--ink);
+        font-size: 0.95rem; font-weight: 700;
+      }
+      .preview { margin: 16px 0 0; display: none; }
+      .preview.show { display: block; }
+      .preview img {
+        width: 100%; border-radius: 14px; display: block;
+        border: 1px solid var(--line); background: var(--surface-soft);
+      }
+      .preview figcaption {
+        display: flex; align-items: center; justify-content: space-between; gap: 10px;
+        margin-top: 10px; font-size: 0.88rem; color: var(--muted);
+      }
+      .retake {
+        border: 2px solid var(--line); background: var(--surface);
+        border-radius: 999px; padding: 6px 16px; cursor: pointer;
+        font-weight: 700; font-size: 0.88rem; color: var(--ink); flex: none;
+      }
+
+      /* ---------- send ---------- */
+      .send-btn {
+        width: 100%; padding: 18px 16px; margin-top: 4px;
+        border: none; border-radius: 999px; cursor: pointer;
+        background: var(--accent); color: var(--accent-ink);
+        font-size: 1.2rem; font-weight: 800;
+        box-shadow: var(--shadow);
+      }
+      .send-btn:disabled { opacity: 0.55; cursor: default; }
+      .mode-note {
+        margin: 12px 4px 0; font-size: 0.85rem; color: var(--warn-ink);
+        background: var(--warn-bg); border-radius: 12px; padding: 10px 14px;
+        display: none;
+      }
+      .mode-note.show { display: block; }
+
+      /* ---------- done ---------- */
+      .done-card { text-align: center; padding: 34px 22px; }
+      .done-icon {
+        width: 74px; height: 74px; margin: 0 auto 14px; border-radius: 50%;
+        background: var(--ok-soft); color: var(--ok);
+        display: grid; place-items: center;
+      }
+      .done-icon svg { width: 38px; height: 38px; }
+      .done-card h2 { font-size: 1.35rem; margin: 0 0 8px; font-weight: 800; }
+      .done-card p { color: var(--muted); margin: 0 0 6px; font-size: 0.95rem; }
+      .summary {
+        text-align: left; background: var(--surface-soft); border-radius: 14px;
+        padding: 14px 16px; margin: 18px 0; font-size: 0.92rem;
+      }
+      .summary dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; }
+      .summary dt { color: var(--muted); font-weight: 700; white-space: nowrap; }
+      .summary dd { margin: 0; font-weight: 700; word-break: break-all; }
+      .summary img { width: 100%; border-radius: 10px; margin-top: 12px; display: block; }
+      .status-list { text-align: left; margin: 0 0 6px; padding: 0; list-style: none; font-size: 0.92rem; }
+      .status-list li { display: flex; gap: 8px; align-items: baseline; padding: 3px 0; }
+      .status-list .st { font-weight: 800; flex: none; }
+      .status-list .st.ok { color: var(--ok); }
+      .status-list .st.ng { color: var(--danger); }
+      .status-list .st.na { color: var(--muted); }
+      .ghost-btn {
+        display: inline-block; margin-top: 12px; padding: 12px 26px;
+        border: 2px solid var(--line); border-radius: 999px; background: var(--surface);
+        font-weight: 800; cursor: pointer; color: var(--ink); text-decoration: none;
+      }
+
+      /* ---------- admin ---------- */
+      .admin {
+        margin-top: 34px; border: 1px dashed var(--line); border-radius: 20px;
+        background: var(--surface);
+      }
+      .admin summary {
+        cursor: pointer; padding: 16px 20px; font-weight: 800; font-size: 1rem;
+        list-style: none; display: flex; align-items: center; gap: 8px;
+      }
+      .admin summary::-webkit-details-marker { display: none; }
+      .admin summary svg { width: 20px; height: 20px; color: var(--muted); flex: none; }
+      .admin-body { padding: 0 20px 22px; }
+      .admin-body h3 { font-size: 0.98rem; margin: 22px 0 6px; font-weight: 800; }
+      .admin-body h3:first-child { margin-top: 4px; }
+      .admin-body p, .admin-body li { font-size: 0.88rem; color: var(--muted); }
+      .admin-body ol { padding-left: 1.3em; margin: 6px 0; }
+      .admin-body label { display: block; font-size: 0.85rem; font-weight: 700; margin-top: 12px; }
+      .admin-body input[type="text"], .admin-body input[type="url"] {
+        width: 100%; margin-top: 5px; padding: 10px 12px;
+        border: 2px solid var(--line); border-radius: 10px; background: var(--surface);
+        font-size: 0.9rem;
+      }
+      .admin-body input:focus { outline: none; border-color: var(--accent); }
+      .gen-btn {
+        margin-top: 16px; width: 100%; padding: 13px 16px; border: none; border-radius: 12px;
+        background: var(--ink); color: var(--bg); font-weight: 800; cursor: pointer; font-size: 0.98rem;
+      }
+      .gen-out { display: none; margin-top: 16px; }
+      .gen-out.show { display: block; }
+      .gen-out .url-box {
+        word-break: break-all; font-size: 0.8rem; background: var(--surface-soft);
+        border-radius: 10px; padding: 10px 12px;
+      }
+      .qr-box { text-align: center; margin-top: 14px; }
+      .qr-box svg, .qr-box img { max-width: 220px; width: 100%; height: auto; background: #fff; padding: 8px; border-radius: 12px; }
+      .copy-btn {
+        margin-top: 10px; padding: 9px 20px; border-radius: 999px; cursor: pointer;
+        border: 2px solid var(--line); background: var(--surface); font-weight: 700; font-size: 0.88rem;
+      }
+      .foot-note { margin-top: 26px; text-align: center; font-size: 0.8rem; color: var(--muted); }
+      [hidden] { display: none !important; }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+
+      <!-- ================= お客様フロー ================= -->
+      <div id="flow-view">
+        <span class="store-chip">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l1.7-5h14.6L21 9"/><path d="M4 9h16v11a1 1 0 0 1-1 1h-4v-7H9v7H5a1 1 0 0 1-1-1z"/><path d="M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/></svg>
+          <span id="store-chip-name">店舗を確認中…</span>
+        </span>
+
+        <h1>みらいチケットの<br />ご購入ありがとうございます</h1>
+        <p class="lead">やることは2つだけです。メールアドレスを入れて、チケットの<strong>表面</strong>を撮影して送ってください。</p>
+
+        <ol class="steps">
+          <li id="step1" class="on"><span class="num">1</span>メール入力</li>
+          <li id="step2"><span class="num">2</span>撮影して送信</li>
+        </ol>
+
+        <!-- 1. メール -->
+        <section class="card">
+          <div class="card-head">
+            <span class="badge">1</span>
+            <h2>メールアドレス<span class="req">必須</span></h2>
+          </div>
+          <div class="field">
+            <input type="email" id="email" placeholder="example@gmail.com" autocomplete="email" inputmode="email" />
+          </div>
+          <p class="error" id="email-error">メールアドレスを正しく入力してください。</p>
+          <p class="hint">チケット裏面のメッセージが使われたときに、こちらのアドレスへご連絡します。Gmailなど、普段お使いのアドレスで大丈夫です。</p>
+        </section>
+
+        <!-- 2. 撮影・送信 -->
+        <section class="card">
+          <div class="card-head">
+            <span class="badge">2</span>
+            <h2>チケットの表面を撮影<span class="req">必須</span></h2>
+          </div>
+          <p class="hint">チケット全体が入るように、明るい場所で撮影してください。</p>
+          <input type="file" id="file-camera" accept="image/*" capture="environment" hidden />
+          <input type="file" id="file-album" accept="image/*" hidden />
+          <button type="button" class="shoot-btn" id="btn-camera">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+            カメラで撮影する
+          </button>
+          <button type="button" class="album-btn" id="btn-album">写真アルバムから選ぶ</button>
+          <figure class="preview" id="preview">
+            <img id="preview-img" alt="撮影したみらいチケット表面のプレビュー" />
+            <figcaption>
+              <span id="preview-name"></span>
+              <button type="button" class="retake" id="btn-retake">撮り直す</button>
+            </figcaption>
+          </figure>
+          <p class="error" id="photo-error">チケットの写真を撮影してください。</p>
+        </section>
+
+        <button type="button" class="send-btn" id="btn-send">送信する</button>
+      </div>
+
+      <!-- ================= 完了画面 ================= -->
+      <div id="done-view" hidden>
+        <section class="card done-card">
+          <div class="done-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>
+          </div>
+          <h2 id="done-title">送信が完了しました</h2>
+          <p id="done-lead">ありがとうございました。チケットが使われましたら、ご入力のメールアドレスへご連絡します。</p>
+          <div class="summary">
+            <dl>
+              <dt>お店</dt><dd id="done-store">—</dd>
+              <dt>メール</dt><dd id="done-email">—</dd>
+              <dt>撮影日時</dt><dd id="done-date">—</dd>
+            </dl>
+            <img id="done-photo" alt="送信したみらいチケット表面の写真" />
+          </div>
+          <ul class="status-list" id="status-list"></ul>
+          <a class="ghost-btn" id="btn-download" download>写真を保存する</a>
+          <button type="button" class="ghost-btn" id="btn-again">もう1枚撮影する</button>
+        </section>
+      </div>
+
+      <!-- ================= 本部向け設定 ================= -->
+      <details class="admin" id="admin">
+        <summary>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          本部向け設定（受け口の接続・店舗用URL発行）
+        </summary>
+        <div class="admin-body">
+          <p>お客様の画面はこのページのまま、送信の受け取りは裏側の<strong>Google Apps Script</strong>が担当します。写真はGoogleドライブの「みらいチケット撮影」フォルダへ<strong>店舗ごとのフォルダ</strong>に保存され、スプレッドシート「みらいチケット撮影_送信記録」に「受信日時・店舗・Gmail・写真URL・ファイル名」が1行ずつ記録されます。</p>
+
+          <h3>1. 受け口（Apps Script）— 接続済み</h3>
+          <p>受け口は2026年11月28日にデプロイ済みで、このページには接続されています。お客様が送信すると、そのままドライブ保存と記録が行われます。送信先はこのページに組み込まれた受け口だけに固定されており、URLから変更されることはありません。</p>
+
+          <h3>2. 店舗用URL・QRコードの発行</h3>
+          <p>店舗名を埋め込んだ店舗専用URLを発行します。このURLのQRコードをお店に置けば、お客様は開くだけで、そのお店の名前で記録されます。店舗ごとに発行してください。</p>
+          <label for="gen-base">公開ページのURL（このページを公開した先のURL）</label>
+          <input type="url" id="gen-base" placeholder="https://…/（公開先のURL）" />
+          <label for="gen-store">店舗名</label>
+          <input type="text" id="gen-store" placeholder="例：げんきカレー" />
+          <button type="button" class="gen-btn" id="btn-gen">店舗用URLとQRコードを作る</button>
+          <div class="gen-out" id="gen-out">
+            <div class="url-box" id="gen-url"></div>
+            <button type="button" class="copy-btn" id="btn-copy">URLをコピー</button>
+            <div class="qr-box" id="qr-box"></div>
+          </div>
+
+          <p>※ お客様向けには、手順2で発行した店舗用URLをお使いください。</p>
+        </div>
+      </details>
+
+      <p class="foot-note">みらいチケット普及促進協会</p>
+    </div>
+
+    <script>
+      (function () {
+        "use strict";
+
+        var params = new URLSearchParams(location.search);
+
+        /* ---------- 接続済みの受け口（送信先はこのURLに固定） ---------- */
+        var RECEIVER = "https://script.google.com/macros/s/AKfycbzcHjBENzelzES5y9ddeWKTx0MfZvEB9dm1L1btxUKtHeGiQTNKCCNXSnQQp8-IJ9wvbw/exec";
+        function val(id) { var el = document.getElementById(id); return el ? el.value.trim() : ""; }
+
+        /* ---------- 店舗名（QRのURLからのみ） ---------- */
+        var store = params.get("store") || "";
+        document.getElementById("store-chip-name").textContent = store || "店舗未指定（試作）";
+        function getStore() { return store || "店舗未指定"; }
+
+        /* ---------- ステップ表示 ---------- */
+        var emailInput = document.getElementById("email");
+        function setStep(n) {
+          var s1 = document.getElementById("step1");
+          var s2 = document.getElementById("step2");
+          s1.classList.toggle("on", n === 1);
+          s1.classList.toggle("done", n === 2);
+          s2.classList.toggle("on", n === 2);
+        }
+        emailInput.addEventListener("input", function () {
+          document.getElementById("email-error").classList.remove("show");
+          if (emailInput.value.trim()) setStep(2);
+        });
+
+        /* ---------- 撮影 ---------- */
+        var photoData = null;   // dataURL (JPEG)
+        var photoName = "";
+        var fileCamera = document.getElementById("file-camera");
+        var fileAlbum = document.getElementById("file-album");
+        document.getElementById("btn-camera").addEventListener("click", function () { fileCamera.click(); });
+        document.getElementById("btn-album").addEventListener("click", function () { fileAlbum.click(); });
+        document.getElementById("btn-retake").addEventListener("click", function () { fileCamera.click(); });
+        fileCamera.addEventListener("change", function () { handleFile(fileCamera.files[0]); fileCamera.value = ""; });
+        fileAlbum.addEventListener("change", function () { handleFile(fileAlbum.files[0]); fileAlbum.value = ""; });
+
+        function pad(n) { return (n < 10 ? "0" : "") + n; }
+
+        function handleFile(file) {
+          if (!file) return;
+          var reader = new FileReader();
+          reader.onload = function () {
+            var img = new Image();
+            img.onload = function () {
+              var max = 1600;
+              var scale = Math.min(1, max / Math.max(img.width, img.height));
+              var canvas = document.createElement("canvas");
+              canvas.width = Math.round(img.width * scale);
+              canvas.height = Math.round(img.height * scale);
+              canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+              photoData = canvas.toDataURL("image/jpeg", 0.85);
+              var t = new Date();
+              var safeStore = getStore().replace(/[\\\/:*?"<>|]/g, "_");
+              photoName = safeStore + "_" +
+                t.getFullYear() + pad(t.getMonth() + 1) + pad(t.getDate()) + "-" +
+                pad(t.getHours()) + pad(t.getMinutes()) + pad(t.getSeconds()) + ".jpg";
+              document.getElementById("preview-img").src = photoData;
+              document.getElementById("preview-name").textContent = "撮影できました";
+              document.getElementById("preview").classList.add("show");
+              document.getElementById("photo-error").classList.remove("show");
+              setStep(2);
+            };
+            img.src = reader.result;
+          };
+          reader.readAsDataURL(file);
+        }
+
+        /* ---------- 送信 ---------- */
+        var sending = false;
+        document.getElementById("btn-send").addEventListener("click", function () {
+          if (sending) return;
+          var email = emailInput.value.trim();
+          var emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+          document.getElementById("email-error").classList.toggle("show", !emailOk);
+          document.getElementById("photo-error").classList.toggle("show", !photoData);
+          if (!emailOk) { emailInput.focus(); return; }
+          if (!photoData) { document.getElementById("btn-camera").focus(); return; }
+
+          var storeName = getStore();
+          var now = new Date();
+          var dateStr = now.getFullYear() + "/" + pad(now.getMonth() + 1) + "/" + pad(now.getDate()) +
+                        " " + pad(now.getHours()) + ":" + pad(now.getMinutes());
+
+          sending = true;
+          var btn = document.getElementById("btn-send");
+          btn.disabled = true;
+          btn.textContent = "送信中…";
+
+          var formBody = new URLSearchParams();
+          formBody.set("store", storeName);
+          formBody.set("email", email);
+          formBody.set("image", photoData.split(",")[1]);
+          fetch(RECEIVER, {
+            method: "POST",
+            mode: "no-cors",
+            body: formBody
+          }).then(function () {
+            showDone({ email: email, store: storeName, date: dateStr, state: "ok" });
+          }).catch(function () {
+            showDone({ email: email, store: storeName, date: dateStr, state: "ng" });
+          }).then(function () {
+            sending = false;
+            btn.disabled = false;
+            btn.textContent = "送信する";
+          });
+        });
+
+        /* ---------- 完了画面 ---------- */
+        function showDone(result) {
+          document.getElementById("done-store").textContent = result.store;
+          document.getElementById("done-email").textContent = result.email;
+          document.getElementById("done-date").textContent = result.date;
+          document.getElementById("done-photo").src = photoData;
+          var dl = document.getElementById("btn-download");
+          dl.href = photoData;
+          dl.setAttribute("download", photoName || "mirai-ticket.jpg");
+
+          var title = document.getElementById("done-title");
+          var lead = document.getElementById("done-lead");
+          var list = document.getElementById("status-list");
+          list.innerHTML = "";
+
+          if (result.state === "ok") {
+            title.textContent = "送信が完了しました";
+            lead.textContent = "ありがとうございました。チケットが使われましたら、ご入力のメールアドレスへご連絡します。";
+            list.appendChild(statusItem("ok", "送信済み", "写真はドライブの店舗フォルダへ保存され、送信記録へ追加されます"));
+          } else {
+            title.textContent = "送信できませんでした";
+            lead.textContent = "通信に失敗しました。電波の良い場所でもう一度お試しください。写真は下のボタンから保存できます。";
+            list.appendChild(statusItem("ng", "送信失敗", "受け口（Apps Script）への送信"));
+          }
+
+          document.getElementById("flow-view").hidden = true;
+          document.getElementById("done-view").hidden = false;
+          window.scrollTo({ top: 0 });
+        }
+        function statusItem(cls, label, text) {
+          var li = document.createElement("li");
+          var st = document.createElement("span");
+          st.className = "st " + cls;
+          st.textContent = label;
+          li.appendChild(st);
+          li.appendChild(document.createTextNode(text));
+          return li;
+        }
+
+        document.getElementById("btn-again").addEventListener("click", function () {
+          photoData = null;
+          photoName = "";
+          document.getElementById("preview").classList.remove("show");
+          document.getElementById("done-view").hidden = true;
+          document.getElementById("flow-view").hidden = false;
+          setStep(emailInput.value.trim() ? 2 : 1);
+          window.scrollTo({ top: 0 });
+        });
+
+        /* ---------- コピー ---------- */
+        function copyText(text, btn) {
+          function done() {
+            var original = btn.getAttribute("data-label") || btn.textContent;
+            btn.textContent = "コピーしました";
+            setTimeout(function () { btn.textContent = original; }, 2000);
+          }
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).then(done).catch(function () { fallback(); done(); });
+          } else { fallback(); done(); }
+          function fallback() {
+            var ta = document.createElement("textarea");
+            ta.value = text;
+            document.body.appendChild(ta);
+            ta.select();
+            try { document.execCommand("copy"); } catch (e) {}
+            ta.remove();
+          }
+        }
+        /* ---------- 店舗用URL・QR発行 ---------- */
+        var generatedUrl = "";
+        document.getElementById("btn-gen").addEventListener("click", function () {
+          var base = val("gen-base");
+          var storeName = val("gen-store");
+          var out = document.getElementById("gen-out");
+          var urlBox = document.getElementById("gen-url");
+          var qrBox = document.getElementById("qr-box");
+          if (!base) { urlBox.textContent = "公開ページのURLを入力してください。"; out.classList.add("show"); qrBox.innerHTML = ""; return; }
+          var q = new URLSearchParams();
+          if (storeName) q.set("store", storeName);
+          generatedUrl = base + (base.indexOf("?") >= 0 ? "&" : "?") + q.toString();
+          urlBox.textContent = generatedUrl;
+          out.classList.add("show");
+          qrBox.innerHTML = "";
+          // QR生成は重い処理になり得るため、URL表示後に非同期で描く
+          var target = generatedUrl;
+          setTimeout(function () {
+            if (generatedUrl !== target) return;
+            if (typeof qrcode === "undefined") {
+              qrBox.textContent = "QRコードの生成部品を読み込めませんでした。URLをコピーしてご利用ください。";
+              return;
+            }
+            try {
+              var qr = qrcode(0, "M");
+              qr.addData(target);
+              qr.make();
+              qrBox.innerHTML = qr.createSvgTag({ cellSize: 4, margin: 10, scalable: true });
+            } catch (e) {
+              qrBox.textContent = "QRコードの生成に失敗しました。URLをコピーしてご利用ください。";
+            }
+          }, 30);
+        });
+        var copyBtn = document.getElementById("btn-copy");
+        copyBtn.setAttribute("data-label", copyBtn.textContent);
+        copyBtn.addEventListener("click", function () {
+          if (generatedUrl) copyText(generatedUrl, copyBtn);
+        });
+      })();
+    </script>
+  </body>
+</html>
