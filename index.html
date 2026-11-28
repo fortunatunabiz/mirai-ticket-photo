@@ -145,9 +145,16 @@
       }
       .preview { margin: 16px 0 0; display: none; }
       .preview.show { display: block; }
+      .preview-label {
+        margin: 0 0 8px; font-size: 0.88rem; font-weight: 800; color: var(--accent-deep);
+        display: flex; align-items: center; gap: 6px;
+      }
+      .preview-label svg { width: 17px; height: 17px; flex: none; }
       .preview img {
-        width: 100%; border-radius: 14px; display: block;
-        border: 1px solid var(--line); background: var(--surface-soft);
+        width: 100%; display: block;
+        padding: 10px; background: #ffffff;
+        border: 1px solid var(--line); border-radius: 8px;
+        box-shadow: var(--shadow);
       }
       .preview figcaption {
         display: flex; align-items: center; justify-content: space-between; gap: 10px;
@@ -312,7 +319,7 @@
             <span class="badge">2</span>
             <h2>チケットの表面を撮影<span class="req">必須</span></h2>
           </div>
-          <p class="hint">「撮影する」を押すとカメラとガイド枠が出ます。カードを枠に合わせて、もう一度「撮影する」を押してください。枠の内側だけが自動で切り取られ、明るさも自動で整います。カード右上のIDも自動で読み取ります。</p>
+          <p class="hint">「撮影する」を押すとカメラとガイド枠が出ます。カードを枠に合わせて、もう一度「撮影する」を押してください。枠の内側だけが自動で切り取られ、明るさも自動で整います。撮影すると、<strong>白枠だけに切り取った状態</strong>がそのまま下に表示されますので、送信前にご確認ください。カード右上のIDも自動で読み取ります。</p>
           <div class="camera" id="camera-view" hidden>
             <div class="camera-stage">
               <video id="camera-video" autoplay playsinline muted></video>
@@ -326,7 +333,11 @@
             撮影する
           </button>
           <figure class="preview" id="preview">
-            <img id="preview-img" alt="撮影したみらいチケット表面のプレビュー" />
+            <p class="preview-label">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>
+              送信前の確認（白枠だけに切り取りました）
+            </p>
+            <img id="preview-img" alt="白枠だけに切り取った、送信前のみらいチケット表面の写真" />
             <figcaption>
               <span id="preview-name"></span>
               <button type="button" class="retake" id="btn-retake">撮り直す</button>
@@ -575,8 +586,10 @@
           capturedAt = new Date();
           photoName = buildPhotoName("");
           document.getElementById("preview-img").src = photoData;
-          document.getElementById("preview-name").textContent = "撮影できました";
-          document.getElementById("preview").classList.add("show");
+          document.getElementById("preview-name").textContent = "この状態で送信されます";
+          var previewEl = document.getElementById("preview");
+          previewEl.classList.add("show");
+          previewEl.scrollIntoView({ behavior: "smooth", block: "center" });
           document.getElementById("photo-error").classList.remove("show");
           var note = document.getElementById("adjust-note");
           if (adj === "bright") {
