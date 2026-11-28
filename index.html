@@ -378,6 +378,7 @@
               <dt>購入者名</dt><dd id="done-name">—</dd>
               <dt>メール</dt><dd id="done-email">—</dd>
               <dt>撮影日時</dt><dd id="done-date">—</dd>
+              <dt>管理番号</dt><dd id="done-no">—</dd>
             </dl>
             <img id="done-photo" alt="送信したみらいチケット表面の写真" />
           </div>
@@ -885,15 +886,19 @@
           formBody.set("store", storeName);
           formBody.set("name", buyerName);
           formBody.set("email", email);
-          formBody.set("image", photoData.split(",")[1]);
+          formBody.set("photo", photoData);
           fetch(RECEIVER, {
             method: "POST",
-            mode: "no-cors",
             body: formBody
-          }).then(function () {
-            showDone({ name: buyerName, email: email, store: storeName, date: dateStr, state: "ok" });
+          }).then(function (r) { return r.json(); })
+          .then(function (j) {
+            if (j && j.ok) {
+              showDone({ name: buyerName, email: email, store: storeName, date: dateStr, state: "ok", no: j.no });
+            } else {
+              showDone({ name: buyerName, email: email, store: storeName, date: dateStr, state: "ng", error: (j && j.error) || "" });
+            }
           }).catch(function () {
-            showDone({ name: buyerName, email: email, store: storeName, date: dateStr, state: "ng" });
+            showDone({ name: buyerName, email: email, store: storeName, date: dateStr, state: "ng", error: "" });
           }).then(function () {
             sending = false;
             btn.disabled = false;
@@ -907,6 +912,7 @@
           document.getElementById("done-name").textContent = result.name || "—";
           document.getElementById("done-email").textContent = result.email;
           document.getElementById("done-date").textContent = result.date;
+          document.getElementById("done-no").textContent = (result.state === "ok" && result.no) ? ("No." + result.no) : "—";
           document.getElementById("done-photo").src = photoData;
           var dl = document.getElementById("btn-download");
           dl.href = photoData;
@@ -923,7 +929,7 @@
             list.appendChild(statusItem("ok", "送信済み", "写真はドライブの店舗フォルダへ保存され、購入者名と一緒に送信記録へ追加されます"));
           } else {
             title.textContent = "送信できませんでした";
-            lead.textContent = "通信に失敗しました。電波の良い場所でもう一度お試しください。写真は下のボタンから保存できます。";
+            lead.textContent = result.error ? ("受け口でエラーが発生しました（" + result.error + "）。もう一度お試しください。写真は下のボタンから保存できます。") : "通信に失敗しました。電波の良い場所でもう一度お試しください。写真は下のボタンから保存できます。";
             list.appendChild(statusItem("ng", "送信失敗", "受け口（Apps Script）への送信"));
           }
 
