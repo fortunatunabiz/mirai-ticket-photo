@@ -199,10 +199,6 @@
       .design-fig figcaption { margin-top: 6px; font-size: 0.82rem; color: var(--muted); text-align: center; }
 
 
-      /* ---------- card ID ---------- */
-      .id-block { margin-top: 16px; border-top: 1px dashed var(--line); padding-top: 4px; }
-      .id-status { margin: 6px 0 0; font-size: 0.85rem; color: var(--muted); }
-
       /* ---------- send ---------- */
       .send-btn {
         width: 100%; padding: 18px 16px; margin-top: 4px;
@@ -336,7 +332,7 @@
             <span class="badge">2</span>
             <h2>チケットの表面を撮影<span class="req">必須</span></h2>
           </div>
-          <p class="hint">「撮影する」を押すとカメラとガイド枠が出ます。カード四隅の<strong>黒い四角の印</strong>が、枠の四隅の印に合うように合わせて、もう一度「撮影する」を押してください。四隅の印を自動で見つけて、傾きとゆがみをまっすぐに直して切り取ります。明るさも自動で整います。撮影すると、<strong>まっすぐに切り取った状態</strong>がそのまま下に表示されますので、送信前にご確認ください。カード右上のIDも自動で読み取ります。</p>
+          <p class="hint">「撮影する」を押すとカメラとガイド枠が出ます。カード四隅の<strong>黒い四角の印</strong>が、枠の四隅の印に合うように合わせて、もう一度「撮影する」を押してください。四隅の印を自動で見つけて、傾きとゆがみをまっすぐに直して切り取ります。明るさも自動で整います。撮影すると、<strong>まっすぐに切り取った状態</strong>がそのまま下に表示されますので、送信前にご確認ください。</p>
           <div class="camera" id="camera-view" hidden>
             <div class="camera-stage">
               <video id="camera-video" autoplay playsinline muted></video>
@@ -362,14 +358,6 @@
           </figure>
           <p class="hint" id="crop-note" hidden></p>
           <p class="hint" id="adjust-note" hidden></p>
-          <div class="id-block" id="id-block" hidden>
-            <div class="field">
-              <label for="ticket-id">カードID（カード右上の番号）<span class="req">必須</span></label>
-              <input type="text" id="ticket-id" inputmode="numeric" pattern="[0-9]*" placeholder="例：20" autocomplete="off" />
-            </div>
-            <p class="id-status" id="id-status"></p>
-            <p class="error" id="id-error">カード右上のIDを入力してください。</p>
-          </div>
           <p class="error" id="photo-error">チケットの写真を撮影してください。</p>
         </section>
 
@@ -389,7 +377,6 @@
               <dt>お店</dt><dd id="done-store">—</dd>
               <dt>購入者名</dt><dd id="done-name">—</dd>
               <dt>メール</dt><dd id="done-email">—</dd>
-              <dt>カードID</dt><dd id="done-id">—</dd>
               <dt>撮影日時</dt><dd id="done-date">—</dd>
             </dl>
             <img id="done-photo" alt="送信したみらいチケット表面の写真" />
@@ -407,7 +394,7 @@
           本部向け設定（受け口の接続・店舗用URL発行）
         </summary>
         <div class="admin-body">
-          <p>お客様の画面はこのページのまま、送信の受け取りは裏側の<strong>Google Apps Script</strong>が担当します。写真はGoogleドライブの「みらいチケット撮影」フォルダへ<strong>店舗ごとのフォルダ</strong>に保存され、スプレッドシート「みらいチケット送信アプリ」の「送信記録」に「受信日時・店舗・Gmail・写真URL・ファイル名・カードID・購入者名」が1行ずつ記録されます。購入者名は、カード表面の「○○より」に書くお名前としてお客様に入力していただくもので、送信データの「name」として一緒に送られます。カードIDは撮影した写真の右上から自動で読み取り、お客様が確認・修正したうえで送信されます。写真の切り取りは、カード四隅の黒い四角の印を検出して傾きとゆがみをまっすぐに直す方式です（印の仕様は下の「3. カード四隅の印の仕様」をご覧ください）。</p>
+          <p>お客様の画面はこのページのまま、送信の受け取りは裏側の<strong>Google Apps Script</strong>が担当します。写真はGoogleドライブの「みらいチケット撮影」フォルダへ<strong>店舗ごとのフォルダ</strong>に保存され、スプレッドシート「みらいチケット送信アプリ」の「送信記録」に「受信日時・店舗・管理番号（ID）・購入者名・Gmail・写真URL・ファイル名」が1行ずつ記録されます。購入者名は、カード表面の「○○より」に書くお名前としてお客様に入力していただくもので、送信データの「name」として一緒に送られます。管理番号（ID）は受け口が自動で通し番号を振ります。お客様が入力する欄はありません。店舗は店舗用確認ページで管理番号を見て、カードへ記入してください。写真の切り取りは、カード四隅の黒い四角の印を検出して傾きとゆがみをまっすぐに直す方式です（印の仕様は下の「3. カード四隅の印の仕様」をご覧ください）。</p>
 
           <h3>1. 受け口（Apps Script）— 接続済み</h3>
           <p>受け口は2026年11月28日にデプロイ済みで、このページには接続されています。お客様が送信すると、そのままドライブ保存と記録が行われます。送信先はこのページに組み込まれた受け口だけに固定されており、URLから変更されることはありません。</p>
@@ -499,6 +486,8 @@
         var photoData = null;   // dataURL (JPEG)
         var photoName = "";
         var capturedAt = null;
+        var lastBuyerName = "";  // 直前に送信した購入者名（「もう1枚」で引き継ぐ）
+        var lastEmail = "";      // 直前に送信したメールアドレス（「もう1枚」で引き継ぐ）
         var fileCamera = document.getElementById("file-camera");
         var cameraOpen = false;
         /* 「撮影する」ボタンひとつに統一：カメラが閉じていれば開き、開いていればシャッターになる */
@@ -510,10 +499,10 @@
 
         function pad(n) { return (n < 10 ? "0" : "") + n; }
 
-        function buildPhotoName(id) {
+        function buildPhotoName() {
           var t = capturedAt || new Date();
           var safeStore = getStore().replace(/[\\\/:*?"<>|]/g, "_");
-          return safeStore + (id ? "_ID" + id : "") + "_" +
+          return safeStore + "_" +
             t.getFullYear() + pad(t.getMonth() + 1) + pad(t.getDate()) + "-" +
             pad(t.getHours()) + pad(t.getMinutes()) + pad(t.getSeconds()) + ".jpg";
         }
@@ -827,12 +816,12 @@
           } catch (e) { return "none"; }
         }
 
-        /* ----- 撮影後の共通処理：補正→プレビュー→ID読み取り ----- */
+        /* ----- 撮影後の共通処理：補正→プレビュー ----- */
         function finishPhoto(canvas, cropMode) {
           var adj = correctBrightness(canvas);
           photoData = canvas.toDataURL("image/jpeg", 0.85);
           capturedAt = new Date();
-          photoName = buildPhotoName("");
+          photoName = buildPhotoName();
           document.getElementById("preview-img").src = photoData;
           document.getElementById("preview-name").textContent =
             cropMode === "marker" ? "四隅の印を見つけて、まっすぐに切り取りました。この状態で送信されます" : "この状態で送信されます";
@@ -860,100 +849,8 @@
           } else {
             note.hidden = true;
           }
-          document.getElementById("ticket-id").value = "";
-          document.getElementById("id-error").classList.remove("show");
-          document.getElementById("id-block").hidden = false;
           setStep(2);
-          runOcr();
         }
-
-        /* ----- カード右上のID読み取り（文字認識・数字のみ） ----- */
-        var ocrLoading = null;
-        var ocrRun = 0;
-        function loadOcr() {
-          if (typeof Tesseract !== "undefined") return Promise.resolve(true);
-          if (!ocrLoading) {
-            ocrLoading = new Promise(function (resolve) {
-              var s = document.createElement("script");
-              s.src = "https://cdn.jsdelivr.net/npm/tesseract.js@5.0.5/dist/tesseract.min.js";
-              s.onload = function () { resolve(typeof Tesseract !== "undefined"); };
-              s.onerror = function () { resolve(false); };
-              document.head.appendChild(s);
-            });
-          }
-          return ocrLoading;
-        }
-        function buildOcrCanvas(img) {
-          var cw = Math.round(img.width * 0.45);
-          var ch = Math.round(img.height * 0.34);
-          var sx = img.width - cw;
-          var up = Math.min(3, Math.max(1, 1000 / Math.max(cw, 1)));
-          var c = document.createElement("canvas");
-          c.width = Math.round(cw * up);
-          c.height = Math.round(ch * up);
-          var ctx = c.getContext("2d");
-          ctx.drawImage(img, sx, 0, cw, ch, 0, 0, c.width, c.height);
-          try {
-            var im = ctx.getImageData(0, 0, c.width, c.height);
-            var d = im.data;
-            var sum = 0;
-            for (var i = 0; i < d.length; i += 4) {
-              var g = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
-              d[i] = d[i + 1] = d[i + 2] = g;
-              sum += g;
-            }
-            var th = (sum / (d.length / 4)) * 0.92;
-            for (var j = 0; j < d.length; j += 4) {
-              var v = d[j] < th ? 0 : 255;
-              d[j] = d[j + 1] = d[j + 2] = v;
-            }
-            ctx.putImageData(im, 0, 0);
-          } catch (e) {}
-          return c;
-        }
-        function runOcr() {
-          var myRun = ++ocrRun;
-          var status = document.getElementById("id-status");
-          var input = document.getElementById("ticket-id");
-          status.textContent = "カード右上のIDを読み取り中…";
-          loadOcr().then(function (ok) {
-            if (myRun !== ocrRun) return;
-            if (!ok) {
-              status.textContent = "読み取り部品を読み込めませんでした。カード右上の番号を入力してください。";
-              return;
-            }
-            var img = new Image();
-            img.onload = function () {
-              if (myRun !== ocrRun) return;
-              Tesseract.recognize(buildOcrCanvas(img), "eng", {
-                tessedit_char_whitelist: "0123456789",
-                tessedit_pageseg_mode: "7"
-              }).then(function (res) {
-                if (myRun !== ocrRun) return;
-                var digits = ((res && res.data && res.data.text) || "").replace(/[^0-9]/g, "");
-                if (digits) {
-                  input.value = digits;
-                  document.getElementById("id-error").classList.remove("show");
-                  status.textContent = "IDを読み取りました。違っていたら直してください。";
-                } else {
-                  status.textContent = "IDを読み取れませんでした。カード右上の番号を入力してください。";
-                }
-              }).catch(function () {
-                if (myRun !== ocrRun) return;
-                status.textContent = "IDを読み取れませんでした。カード右上の番号を入力してください。";
-              });
-            };
-            img.onerror = function () {
-              if (myRun !== ocrRun) return;
-              status.textContent = "カード右上の番号を入力してください。";
-            };
-            img.src = photoData;
-          });
-        }
-        document.getElementById("ticket-id").addEventListener("input", function () {
-          this.value = this.value.replace(/[^0-9]/g, "");
-          document.getElementById("id-error").classList.remove("show");
-        });
 
         /* ---------- 送信 ---------- */
         var sending = false;
@@ -970,11 +867,9 @@
           if (!emailOk) { emailInput.focus(); return; }
           if (!photoData) { document.getElementById("btn-shoot").focus(); return; }
 
-          var ticketId = document.getElementById("ticket-id").value.trim();
-          var idOk = /^[0-9]+$/.test(ticketId);
-          document.getElementById("id-error").classList.toggle("show", !idOk);
-          if (!idOk) { document.getElementById("ticket-id").focus(); return; }
-          photoName = buildPhotoName(ticketId);
+          photoName = buildPhotoName();
+          lastBuyerName = buyerName;
+          lastEmail = email;
 
           var storeName = getStore();
           var now = new Date();
@@ -990,16 +885,15 @@
           formBody.set("store", storeName);
           formBody.set("name", buyerName);
           formBody.set("email", email);
-          formBody.set("id", ticketId);
           formBody.set("image", photoData.split(",")[1]);
           fetch(RECEIVER, {
             method: "POST",
             mode: "no-cors",
             body: formBody
           }).then(function () {
-            showDone({ name: buyerName, email: email, store: storeName, id: ticketId, date: dateStr, state: "ok" });
+            showDone({ name: buyerName, email: email, store: storeName, date: dateStr, state: "ok" });
           }).catch(function () {
-            showDone({ name: buyerName, email: email, store: storeName, id: ticketId, date: dateStr, state: "ng" });
+            showDone({ name: buyerName, email: email, store: storeName, date: dateStr, state: "ng" });
           }).then(function () {
             sending = false;
             btn.disabled = false;
@@ -1012,7 +906,6 @@
           document.getElementById("done-store").textContent = result.store;
           document.getElementById("done-name").textContent = result.name || "—";
           document.getElementById("done-email").textContent = result.email;
-          document.getElementById("done-id").textContent = result.id || "—";
           document.getElementById("done-date").textContent = result.date;
           document.getElementById("done-photo").src = photoData;
           var dl = document.getElementById("btn-download");
@@ -1027,7 +920,7 @@
           if (result.state === "ok") {
             title.textContent = "送信が完了しました";
             lead.textContent = "ありがとうございました。チケットが使われましたら、ご入力のメールアドレスへご連絡します。";
-            list.appendChild(statusItem("ok", "送信済み", "写真はドライブの店舗フォルダへ保存され、購入者名・カードIDと一緒に送信記録へ追加されます"));
+            list.appendChild(statusItem("ok", "送信済み", "写真はドライブの店舗フォルダへ保存され、購入者名と一緒に送信記録へ追加されます"));
           } else {
             title.textContent = "送信できませんでした";
             lead.textContent = "通信に失敗しました。電波の良い場所でもう一度お試しください。写真は下のボタンから保存できます。";
@@ -1049,17 +942,20 @@
         }
 
         document.getElementById("btn-again").addEventListener("click", function () {
+          /* リセットするのは写真だけ。お名前とメールアドレスは前回の入力を引き継ぐ */
           photoData = null;
           photoName = "";
           capturedAt = null;
-          ocrRun++;
           closeCamera();
-          document.getElementById("ticket-id").value = "";
-          document.getElementById("id-status").textContent = "";
-          document.getElementById("id-block").hidden = true;
+          fileCamera.value = "";
+          document.getElementById("preview-img").removeAttribute("src");
+          document.getElementById("preview-name").textContent = "";
+          document.getElementById("photo-error").classList.remove("show");
           document.getElementById("crop-note").hidden = true;
           document.getElementById("adjust-note").hidden = true;
           document.getElementById("preview").classList.remove("show");
+          if (lastBuyerName) nameInput.value = lastBuyerName;
+          if (lastEmail) emailInput.value = lastEmail;
           document.getElementById("done-view").hidden = true;
           document.getElementById("flow-view").hidden = false;
           setStep(nameInput.value.trim() && emailInput.value.trim() ? 2 : 1);
