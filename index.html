@@ -173,15 +173,7 @@
         box-shadow: 0 0 0 999px rgba(20, 10, 0, 0.5);
         pointer-events: none;
       }
-      .guide-id {
-        position: absolute; top: 6px; right: 6px;
-        background: rgba(20, 10, 0, 0.6); color: #fff;
-        font-size: 0.68rem; font-weight: 800; letter-spacing: 0.1em;
-        padding: 2px 8px; border-radius: 6px;
-      }
-      .camera-actions { display: flex; gap: 10px; margin-top: 12px; }
-      .camera-actions .shoot-btn { margin-top: 0; flex: 1; }
-      .camera-actions .album-btn { margin-top: 0; width: auto; padding: 10px 18px; flex: none; }
+
 
       /* ---------- card ID ---------- */
       .id-block { margin-top: 16px; border-top: 1px dashed var(--line); padding-top: 4px; }
@@ -287,20 +279,27 @@
         </span>
 
         <h1>みらいチケットの<br />ご購入ありがとうございます</h1>
-        <p class="lead">やることは2つだけです。メールアドレスを入れて、チケットの<strong>表面</strong>を撮影して送ってください。</p>
+        <p class="lead">やることは2つだけです。購入者のお名前とメールアドレスを入れて、チケットの<strong>表面</strong>を撮影して送ってください。</p>
 
         <ol class="steps">
-          <li id="step1" class="on"><span class="num">1</span>メール入力</li>
+          <li id="step1" class="on"><span class="num">1</span>お名前・メール入力</li>
           <li id="step2"><span class="num">2</span>撮影して送信</li>
         </ol>
 
-        <!-- 1. メール -->
+        <!-- 1. 購入者情報（お名前・メール） -->
         <section class="card">
           <div class="card-head">
             <span class="badge">1</span>
-            <h2>メールアドレス<span class="req">必須</span></h2>
+            <h2>購入者の情報<span class="req">必須</span></h2>
           </div>
           <div class="field">
+            <label for="buyer-name">購入者のお名前（カードの「○○より」に書くお名前）</label>
+            <input type="text" id="buyer-name" placeholder="例：アキ" autocomplete="name" />
+          </div>
+          <p class="error" id="name-error">購入者のお名前を入力してください。</p>
+          <p class="hint">カード表面の「○○より」のところに書いた（これから書く）お名前を、そのまま入力してください。送信記録にもこのお名前が残ります。</p>
+          <div class="field">
+            <label for="email">メールアドレス</label>
             <input type="email" id="email" placeholder="example@gmail.com" autocomplete="email" inputmode="email" />
           </div>
           <p class="error" id="email-error">メールアドレスを正しく入力してください。</p>
@@ -313,25 +312,18 @@
             <span class="badge">2</span>
             <h2>チケットの表面を撮影<span class="req">必須</span></h2>
           </div>
-          <p class="hint">「カメラで撮影する」を押すとガイド枠が出ます。カードを枠に合わせると、枠の内側だけが自動で切り取られ、明るさも自動で整います。カード右上のIDも自動で読み取ります。</p>
+          <p class="hint">「撮影する」を押すとカメラとガイド枠が出ます。カードを枠に合わせて、もう一度「撮影する」を押してください。枠の内側だけが自動で切り取られ、明るさも自動で整います。カード右上のIDも自動で読み取ります。</p>
           <div class="camera" id="camera-view" hidden>
             <div class="camera-stage">
               <video id="camera-video" autoplay playsinline muted></video>
-              <div class="guide" id="camera-guide"><span class="guide-id">ID</span></div>
+              <div class="guide" id="camera-guide"></div>
             </div>
-            <p class="hint">カード全体が白い枠の中に入るように合わせてください。右上のIDが「ID」の位置に来るようにすると、読み取りやすくなります。</p>
-            <div class="camera-actions">
-              <button type="button" class="shoot-btn" id="btn-shutter">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
-                撮影する
-              </button>
-              <button type="button" class="album-btn" id="btn-camera-close">やめる</button>
-            </div>
+            <p class="hint">カード全体が白い枠の中に入るように合わせてください。</p>
           </div>
           <input type="file" id="file-camera" accept="image/*" capture="environment" hidden />
-          <button type="button" class="shoot-btn" id="btn-camera">
+          <button type="button" class="shoot-btn" id="btn-shoot">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
-            カメラで撮影する
+            撮影する
           </button>
           <figure class="preview" id="preview">
             <img id="preview-img" alt="撮影したみらいチケット表面のプレビュー" />
@@ -366,6 +358,7 @@
           <div class="summary">
             <dl>
               <dt>お店</dt><dd id="done-store">—</dd>
+              <dt>購入者名</dt><dd id="done-name">—</dd>
               <dt>メール</dt><dd id="done-email">—</dd>
               <dt>カードID</dt><dd id="done-id">—</dd>
               <dt>撮影日時</dt><dd id="done-date">—</dd>
@@ -385,7 +378,7 @@
           本部向け設定（受け口の接続・店舗用URL発行）
         </summary>
         <div class="admin-body">
-          <p>お客様の画面はこのページのまま、送信の受け取りは裏側の<strong>Google Apps Script</strong>が担当します。写真はGoogleドライブの「みらいチケット撮影」フォルダへ<strong>店舗ごとのフォルダ</strong>に保存され、スプレッドシート「みらいチケット撮影_送信記録」に「受信日時・店舗・Gmail・カードID・写真URL・ファイル名」が1行ずつ記録されます。カードIDは撮影した写真の右上から自動で読み取り、お客様が確認・修正したうえで送信されます。</p>
+          <p>お客様の画面はこのページのまま、送信の受け取りは裏側の<strong>Google Apps Script</strong>が担当します。写真はGoogleドライブの「みらいチケット撮影」フォルダへ<strong>店舗ごとのフォルダ</strong>に保存され、スプレッドシート「みらいチケット送信アプリ」の「送信記録」に「受信日時・店舗・Gmail・写真URL・ファイル名・カードID・購入者名」が1行ずつ記録されます。購入者名は、カード表面の「○○より」に書くお名前としてお客様に入力していただくもので、送信データの「name」として一緒に送られます。カードIDは撮影した写真の右上から自動で読み取り、お客様が確認・修正したうえで送信されます。</p>
 
           <h3>1. 受け口（Apps Script）— 接続済み</h3>
           <p>受け口は2026年11月28日にデプロイ済みで、このページには接続されています。お客様が送信すると、そのままドライブ保存と記録が行われます。送信先はこのページに組み込まれた受け口だけに固定されており、URLから変更されることはありません。</p>
@@ -427,6 +420,7 @@
 
         /* ---------- ステップ表示 ---------- */
         var emailInput = document.getElementById("email");
+        var nameInput = document.getElementById("buyer-name");
         function setStep(n) {
           var s1 = document.getElementById("step1");
           var s2 = document.getElementById("step2");
@@ -434,9 +428,16 @@
           s1.classList.toggle("done", n === 2);
           s2.classList.toggle("on", n === 2);
         }
+        function stepFromInputs() {
+          if (nameInput.value.trim() && emailInput.value.trim()) setStep(2);
+        }
+        nameInput.addEventListener("input", function () {
+          document.getElementById("name-error").classList.remove("show");
+          stepFromInputs();
+        });
         emailInput.addEventListener("input", function () {
           document.getElementById("email-error").classList.remove("show");
-          if (emailInput.value.trim()) setStep(2);
+          stepFromInputs();
         });
 
         /* ---------- 撮影 ---------- */
@@ -444,9 +445,12 @@
         var photoName = "";
         var capturedAt = null;
         var fileCamera = document.getElementById("file-camera");
-        document.getElementById("btn-camera").addEventListener("click", openCamera);
+        var cameraOpen = false;
+        /* 「撮影する」ボタンひとつに統一：カメラが閉じていれば開き、開いていればシャッターになる */
+        document.getElementById("btn-shoot").addEventListener("click", function () {
+          if (cameraOpen) { takePhoto(); } else { openCamera(); }
+        });
         document.getElementById("btn-retake").addEventListener("click", openCamera);
-        document.getElementById("btn-camera-close").addEventListener("click", closeCamera);
         fileCamera.addEventListener("change", function () { handleFile(fileCamera.files[0]); fileCamera.value = ""; });
 
         function pad(n) { return (n < 10 ? "0" : "") + n; }
@@ -471,6 +475,7 @@
               stream = s;
               video.srcObject = s;
               cameraView.hidden = false;
+              cameraOpen = true;
               var p = video.play();
               if (p && p.catch) p.catch(function () {});
               cameraView.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -484,10 +489,11 @@
           }
           video.srcObject = null;
           cameraView.hidden = true;
+          cameraOpen = false;
         }
 
         /* シャッター：ガイド枠の内側だけを切り取る */
-        document.getElementById("btn-shutter").addEventListener("click", function () {
+        function takePhoto() {
           if (!video.videoWidth || !video.videoHeight) return;
           var stage = video.getBoundingClientRect();
           var guide = document.getElementById("camera-guide").getBoundingClientRect();
@@ -510,7 +516,7 @@
           canvas.getContext("2d").drawImage(video, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
           closeCamera();
           finishPhoto(canvas);
-        });
+        }
 
         /* 標準カメラ（ファイル入力）で撮った場合 */
         function handleFile(file) {
@@ -681,12 +687,16 @@
         var sending = false;
         document.getElementById("btn-send").addEventListener("click", function () {
           if (sending) return;
+          var buyerName = nameInput.value.trim();
+          var nameOk = buyerName.length > 0;
+          document.getElementById("name-error").classList.toggle("show", !nameOk);
           var email = emailInput.value.trim();
           var emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
           document.getElementById("email-error").classList.toggle("show", !emailOk);
           document.getElementById("photo-error").classList.toggle("show", !photoData);
+          if (!nameOk) { nameInput.focus(); return; }
           if (!emailOk) { emailInput.focus(); return; }
-          if (!photoData) { document.getElementById("btn-camera").focus(); return; }
+          if (!photoData) { document.getElementById("btn-shoot").focus(); return; }
 
           var ticketId = document.getElementById("ticket-id").value.trim();
           var idOk = /^[0-9]+$/.test(ticketId);
@@ -706,6 +716,7 @@
 
           var formBody = new URLSearchParams();
           formBody.set("store", storeName);
+          formBody.set("name", buyerName);
           formBody.set("email", email);
           formBody.set("id", ticketId);
           formBody.set("image", photoData.split(",")[1]);
@@ -714,9 +725,9 @@
             mode: "no-cors",
             body: formBody
           }).then(function () {
-            showDone({ email: email, store: storeName, id: ticketId, date: dateStr, state: "ok" });
+            showDone({ name: buyerName, email: email, store: storeName, id: ticketId, date: dateStr, state: "ok" });
           }).catch(function () {
-            showDone({ email: email, store: storeName, id: ticketId, date: dateStr, state: "ng" });
+            showDone({ name: buyerName, email: email, store: storeName, id: ticketId, date: dateStr, state: "ng" });
           }).then(function () {
             sending = false;
             btn.disabled = false;
@@ -727,6 +738,7 @@
         /* ---------- 完了画面 ---------- */
         function showDone(result) {
           document.getElementById("done-store").textContent = result.store;
+          document.getElementById("done-name").textContent = result.name || "—";
           document.getElementById("done-email").textContent = result.email;
           document.getElementById("done-id").textContent = result.id || "—";
           document.getElementById("done-date").textContent = result.date;
@@ -743,7 +755,7 @@
           if (result.state === "ok") {
             title.textContent = "送信が完了しました";
             lead.textContent = "ありがとうございました。チケットが使われましたら、ご入力のメールアドレスへご連絡します。";
-            list.appendChild(statusItem("ok", "送信済み", "写真はドライブの店舗フォルダへ保存され、カードIDと一緒に送信記録へ追加されます"));
+            list.appendChild(statusItem("ok", "送信済み", "写真はドライブの店舗フォルダへ保存され、購入者名・カードIDと一緒に送信記録へ追加されます"));
           } else {
             title.textContent = "送信できませんでした";
             lead.textContent = "通信に失敗しました。電波の良い場所でもう一度お試しください。写真は下のボタンから保存できます。";
@@ -777,7 +789,7 @@
           document.getElementById("preview").classList.remove("show");
           document.getElementById("done-view").hidden = true;
           document.getElementById("flow-view").hidden = false;
-          setStep(emailInput.value.trim() ? 2 : 1);
+          setStep(nameInput.value.trim() && emailInput.value.trim() ? 2 : 1);
           window.scrollTo({ top: 0 });
         });
 
