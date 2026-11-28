@@ -117,7 +117,8 @@
       .hint { margin: 6px 0 0; font-size: 0.86rem; color: var(--muted); }
 
       .field { margin-top: 12px; }
-      .field input[type="email"] {
+      .field label { display: block; font-size: 0.85rem; font-weight: 700; margin-bottom: 5px; }
+      .field input[type="email"], .field input[type="text"] {
         width: 100%; padding: 12px 14px;
         border: 2px solid var(--line); border-radius: 12px;
         background: var(--surface); font-size: 1rem;
@@ -157,6 +158,34 @@
         border-radius: 999px; padding: 6px 16px; cursor: pointer;
         font-weight: 700; font-size: 0.88rem; color: var(--ink); flex: none;
       }
+
+      /* ---------- in-page camera (guide frame) ---------- */
+      .camera { margin-top: 14px; }
+      .camera-stage {
+        position: relative; border-radius: 16px; overflow: hidden;
+        background: #14100b; aspect-ratio: 4 / 3;
+      }
+      .camera-stage video { width: 100%; height: 100%; object-fit: cover; display: block; }
+      .guide {
+        position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+        width: 88%; aspect-ratio: 85.6 / 54;
+        border: 2.5px solid #ffffff; border-radius: 10px;
+        box-shadow: 0 0 0 999px rgba(20, 10, 0, 0.5);
+        pointer-events: none;
+      }
+      .guide-id {
+        position: absolute; top: 6px; right: 6px;
+        background: rgba(20, 10, 0, 0.6); color: #fff;
+        font-size: 0.68rem; font-weight: 800; letter-spacing: 0.1em;
+        padding: 2px 8px; border-radius: 6px;
+      }
+      .camera-actions { display: flex; gap: 10px; margin-top: 12px; }
+      .camera-actions .shoot-btn { margin-top: 0; flex: 1; }
+      .camera-actions .album-btn { margin-top: 0; width: auto; padding: 10px 18px; flex: none; }
+
+      /* ---------- card ID ---------- */
+      .id-block { margin-top: 16px; border-top: 1px dashed var(--line); padding-top: 4px; }
+      .id-status { margin: 6px 0 0; font-size: 0.85rem; color: var(--muted); }
 
       /* ---------- send ---------- */
       .send-btn {
@@ -284,14 +313,26 @@
             <span class="badge">2</span>
             <h2>チケットの表面を撮影<span class="req">必須</span></h2>
           </div>
-          <p class="hint">チケット全体が入るように、明るい場所で撮影してください。</p>
+          <p class="hint">「カメラで撮影する」を押すとガイド枠が出ます。カードを枠に合わせると、枠の内側だけが自動で切り取られ、明るさも自動で整います。カード右上のIDも自動で読み取ります。</p>
+          <div class="camera" id="camera-view" hidden>
+            <div class="camera-stage">
+              <video id="camera-video" autoplay playsinline muted></video>
+              <div class="guide" id="camera-guide"><span class="guide-id">ID</span></div>
+            </div>
+            <p class="hint">カード全体が白い枠の中に入るように合わせてください。右上のIDが「ID」の位置に来るようにすると、読み取りやすくなります。</p>
+            <div class="camera-actions">
+              <button type="button" class="shoot-btn" id="btn-shutter">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+                撮影する
+              </button>
+              <button type="button" class="album-btn" id="btn-camera-close">やめる</button>
+            </div>
+          </div>
           <input type="file" id="file-camera" accept="image/*" capture="environment" hidden />
-          <input type="file" id="file-album" accept="image/*" hidden />
           <button type="button" class="shoot-btn" id="btn-camera">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
             カメラで撮影する
           </button>
-          <button type="button" class="album-btn" id="btn-album">写真アルバムから選ぶ</button>
           <figure class="preview" id="preview">
             <img id="preview-img" alt="撮影したみらいチケット表面のプレビュー" />
             <figcaption>
@@ -299,6 +340,15 @@
               <button type="button" class="retake" id="btn-retake">撮り直す</button>
             </figcaption>
           </figure>
+          <p class="hint" id="adjust-note" hidden></p>
+          <div class="id-block" id="id-block" hidden>
+            <div class="field">
+              <label for="ticket-id">カードID（カード右上の番号）<span class="req">必須</span></label>
+              <input type="text" id="ticket-id" inputmode="numeric" pattern="[0-9]*" placeholder="例：20" autocomplete="off" />
+            </div>
+            <p class="id-status" id="id-status"></p>
+            <p class="error" id="id-error">カード右上のIDを入力してください。</p>
+          </div>
           <p class="error" id="photo-error">チケットの写真を撮影してください。</p>
         </section>
 
@@ -317,6 +367,7 @@
             <dl>
               <dt>お店</dt><dd id="done-store">—</dd>
               <dt>メール</dt><dd id="done-email">—</dd>
+              <dt>カードID</dt><dd id="done-id">—</dd>
               <dt>撮影日時</dt><dd id="done-date">—</dd>
             </dl>
             <img id="done-photo" alt="送信したみらいチケット表面の写真" />
@@ -334,7 +385,7 @@
           本部向け設定（受け口の接続・店舗用URL発行）
         </summary>
         <div class="admin-body">
-          <p>お客様の画面はこのページのまま、送信の受け取りは裏側の<strong>Google Apps Script</strong>が担当します。写真はGoogleドライブの「みらいチケット撮影」フォルダへ<strong>店舗ごとのフォルダ</strong>に保存され、スプレッドシート「みらいチケット撮影_送信記録」に「受信日時・店舗・Gmail・写真URL・ファイル名」が1行ずつ記録されます。</p>
+          <p>お客様の画面はこのページのまま、送信の受け取りは裏側の<strong>Google Apps Script</strong>が担当します。写真はGoogleドライブの「みらいチケット撮影」フォルダへ<strong>店舗ごとのフォルダ</strong>に保存され、スプレッドシート「みらいチケット撮影_送信記録」に「受信日時・店舗・Gmail・カードID・写真URL・ファイル名」が1行ずつ記録されます。カードIDは撮影した写真の右上から自動で読み取り、お客様が確認・修正したうえで送信されます。</p>
 
           <h3>1. 受け口（Apps Script）— 接続済み</h3>
           <p>受け口は2026年11月28日にデプロイ済みで、このページには接続されています。お客様が送信すると、そのままドライブ保存と記録が行われます。送信先はこのページに組み込まれた受け口だけに固定されており、URLから変更されることはありません。</p>
@@ -391,16 +442,77 @@
         /* ---------- 撮影 ---------- */
         var photoData = null;   // dataURL (JPEG)
         var photoName = "";
+        var capturedAt = null;
         var fileCamera = document.getElementById("file-camera");
-        var fileAlbum = document.getElementById("file-album");
-        document.getElementById("btn-camera").addEventListener("click", function () { fileCamera.click(); });
-        document.getElementById("btn-album").addEventListener("click", function () { fileAlbum.click(); });
-        document.getElementById("btn-retake").addEventListener("click", function () { fileCamera.click(); });
+        document.getElementById("btn-camera").addEventListener("click", openCamera);
+        document.getElementById("btn-retake").addEventListener("click", openCamera);
+        document.getElementById("btn-camera-close").addEventListener("click", closeCamera);
         fileCamera.addEventListener("change", function () { handleFile(fileCamera.files[0]); fileCamera.value = ""; });
-        fileAlbum.addEventListener("change", function () { handleFile(fileAlbum.files[0]); fileAlbum.value = ""; });
 
         function pad(n) { return (n < 10 ? "0" : "") + n; }
 
+        function buildPhotoName(id) {
+          var t = capturedAt || new Date();
+          var safeStore = getStore().replace(/[\\\/:*?"<>|]/g, "_");
+          return safeStore + (id ? "_ID" + id : "") + "_" +
+            t.getFullYear() + pad(t.getMonth() + 1) + pad(t.getDate()) + "-" +
+            pad(t.getHours()) + pad(t.getMinutes()) + pad(t.getSeconds()) + ".jpg";
+        }
+
+        /* ----- ページ内カメラ（ガイド枠つき）。使えない環境では標準カメラへ ----- */
+        var stream = null;
+        var cameraView = document.getElementById("camera-view");
+        var video = document.getElementById("camera-video");
+
+        function openCamera() {
+          if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { fileCamera.click(); return; }
+          navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" }, audio: false })
+            .then(function (s) {
+              stream = s;
+              video.srcObject = s;
+              cameraView.hidden = false;
+              var p = video.play();
+              if (p && p.catch) p.catch(function () {});
+              cameraView.scrollIntoView({ behavior: "smooth", block: "center" });
+            })
+            .catch(function () { fileCamera.click(); });
+        }
+        function closeCamera() {
+          if (stream) {
+            stream.getTracks().forEach(function (t) { t.stop(); });
+            stream = null;
+          }
+          video.srcObject = null;
+          cameraView.hidden = true;
+        }
+
+        /* シャッター：ガイド枠の内側だけを切り取る */
+        document.getElementById("btn-shutter").addEventListener("click", function () {
+          if (!video.videoWidth || !video.videoHeight) return;
+          var stage = video.getBoundingClientRect();
+          var guide = document.getElementById("camera-guide").getBoundingClientRect();
+          var scale = Math.max(stage.width / video.videoWidth, stage.height / video.videoHeight);
+          var offX = (stage.width - video.videoWidth * scale) / 2;
+          var offY = (stage.height - video.videoHeight * scale) / 2;
+          var sx = (guide.left - stage.left - offX) / scale;
+          var sy = (guide.top - stage.top - offY) / scale;
+          var sw = guide.width / scale;
+          var sh = guide.height / scale;
+          sx = Math.max(0, Math.min(sx, video.videoWidth - 1));
+          sy = Math.max(0, Math.min(sy, video.videoHeight - 1));
+          if (sx + sw > video.videoWidth) sw = video.videoWidth - sx;
+          if (sy + sh > video.videoHeight) sh = video.videoHeight - sy;
+          if (sw < 10 || sh < 10) return;
+          var outScale = Math.min(1, 1600 / Math.max(sw, sh));
+          var canvas = document.createElement("canvas");
+          canvas.width = Math.round(sw * outScale);
+          canvas.height = Math.round(sh * outScale);
+          canvas.getContext("2d").drawImage(video, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
+          closeCamera();
+          finishPhoto(canvas);
+        });
+
+        /* 標準カメラ（ファイル入力）で撮った場合 */
         function handleFile(file) {
           if (!file) return;
           var reader = new FileReader();
@@ -413,22 +525,157 @@
               canvas.width = Math.round(img.width * scale);
               canvas.height = Math.round(img.height * scale);
               canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
-              photoData = canvas.toDataURL("image/jpeg", 0.85);
-              var t = new Date();
-              var safeStore = getStore().replace(/[\\\/:*?"<>|]/g, "_");
-              photoName = safeStore + "_" +
-                t.getFullYear() + pad(t.getMonth() + 1) + pad(t.getDate()) + "-" +
-                pad(t.getHours()) + pad(t.getMinutes()) + pad(t.getSeconds()) + ".jpg";
-              document.getElementById("preview-img").src = photoData;
-              document.getElementById("preview-name").textContent = "撮影できました";
-              document.getElementById("preview").classList.add("show");
-              document.getElementById("photo-error").classList.remove("show");
-              setStep(2);
+              finishPhoto(canvas);
             };
             img.src = reader.result;
           };
           reader.readAsDataURL(file);
         }
+
+        /* ----- 明るさの自動補正（平均の明るさを目安に整える） ----- */
+        function correctBrightness(canvas) {
+          try {
+            var sw = 48;
+            var sh = Math.max(1, Math.round(sw * canvas.height / canvas.width));
+            var sample = document.createElement("canvas");
+            sample.width = sw; sample.height = sh;
+            var sctx = sample.getContext("2d");
+            sctx.drawImage(canvas, 0, 0, sw, sh);
+            var sd = sctx.getImageData(0, 0, sw, sh).data;
+            var sum = 0;
+            for (var i = 0; i < sd.length; i += 4) {
+              sum += (0.2126 * sd[i] + 0.7152 * sd[i + 1] + 0.0722 * sd[i + 2]) / 255;
+            }
+            var mean = sum / (sd.length / 4);
+            var gain = Math.min(1.7, Math.max(0.62, 0.52 / Math.max(mean, 0.05)));
+            if (Math.abs(gain - 1) < 0.05) return "none";
+            var ctx = canvas.getContext("2d");
+            var img = ctx.getImageData(0, 0, canvas.width, canvas.height);
+            var d = img.data;
+            for (var j = 0; j < d.length; j += 4) {
+              d[j]     = Math.max(0, Math.min(255, (d[j] * gain - 128) * 1.06 + 128));
+              d[j + 1] = Math.max(0, Math.min(255, (d[j + 1] * gain - 128) * 1.06 + 128));
+              d[j + 2] = Math.max(0, Math.min(255, (d[j + 2] * gain - 128) * 1.06 + 128));
+            }
+            ctx.putImageData(img, 0, 0);
+            return gain > 1 ? "bright" : "dark";
+          } catch (e) { return "none"; }
+        }
+
+        /* ----- 撮影後の共通処理：補正→プレビュー→ID読み取り ----- */
+        function finishPhoto(canvas) {
+          var adj = correctBrightness(canvas);
+          photoData = canvas.toDataURL("image/jpeg", 0.85);
+          capturedAt = new Date();
+          photoName = buildPhotoName("");
+          document.getElementById("preview-img").src = photoData;
+          document.getElementById("preview-name").textContent = "撮影できました";
+          document.getElementById("preview").classList.add("show");
+          document.getElementById("photo-error").classList.remove("show");
+          var note = document.getElementById("adjust-note");
+          if (adj === "bright") {
+            note.textContent = "暗めの写真だったので、明るさを自動で補正しました。";
+            note.hidden = false;
+          } else if (adj === "dark") {
+            note.textContent = "明るすぎる写真だったので、明るさを抑えて補正しました。";
+            note.hidden = false;
+          } else {
+            note.hidden = true;
+          }
+          document.getElementById("ticket-id").value = "";
+          document.getElementById("id-error").classList.remove("show");
+          document.getElementById("id-block").hidden = false;
+          setStep(2);
+          runOcr();
+        }
+
+        /* ----- カード右上のID読み取り（文字認識・数字のみ） ----- */
+        var ocrLoading = null;
+        var ocrRun = 0;
+        function loadOcr() {
+          if (typeof Tesseract !== "undefined") return Promise.resolve(true);
+          if (!ocrLoading) {
+            ocrLoading = new Promise(function (resolve) {
+              var s = document.createElement("script");
+              s.src = "https://cdn.jsdelivr.net/npm/tesseract.js@5.0.5/dist/tesseract.min.js";
+              s.onload = function () { resolve(typeof Tesseract !== "undefined"); };
+              s.onerror = function () { resolve(false); };
+              document.head.appendChild(s);
+            });
+          }
+          return ocrLoading;
+        }
+        function buildOcrCanvas(img) {
+          var cw = Math.round(img.width * 0.45);
+          var ch = Math.round(img.height * 0.34);
+          var sx = img.width - cw;
+          var up = Math.min(3, Math.max(1, 1000 / Math.max(cw, 1)));
+          var c = document.createElement("canvas");
+          c.width = Math.round(cw * up);
+          c.height = Math.round(ch * up);
+          var ctx = c.getContext("2d");
+          ctx.drawImage(img, sx, 0, cw, ch, 0, 0, c.width, c.height);
+          try {
+            var im = ctx.getImageData(0, 0, c.width, c.height);
+            var d = im.data;
+            var sum = 0;
+            for (var i = 0; i < d.length; i += 4) {
+              var g = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+              d[i] = d[i + 1] = d[i + 2] = g;
+              sum += g;
+            }
+            var th = (sum / (d.length / 4)) * 0.92;
+            for (var j = 0; j < d.length; j += 4) {
+              var v = d[j] < th ? 0 : 255;
+              d[j] = d[j + 1] = d[j + 2] = v;
+            }
+            ctx.putImageData(im, 0, 0);
+          } catch (e) {}
+          return c;
+        }
+        function runOcr() {
+          var myRun = ++ocrRun;
+          var status = document.getElementById("id-status");
+          var input = document.getElementById("ticket-id");
+          status.textContent = "カード右上のIDを読み取り中…";
+          loadOcr().then(function (ok) {
+            if (myRun !== ocrRun) return;
+            if (!ok) {
+              status.textContent = "読み取り部品を読み込めませんでした。カード右上の番号を入力してください。";
+              return;
+            }
+            var img = new Image();
+            img.onload = function () {
+              if (myRun !== ocrRun) return;
+              Tesseract.recognize(buildOcrCanvas(img), "eng", {
+                tessedit_char_whitelist: "0123456789",
+                tessedit_pageseg_mode: "7"
+              }).then(function (res) {
+                if (myRun !== ocrRun) return;
+                var digits = ((res && res.data && res.data.text) || "").replace(/[^0-9]/g, "");
+                if (digits) {
+                  input.value = digits;
+                  document.getElementById("id-error").classList.remove("show");
+                  status.textContent = "IDを読み取りました。違っていたら直してください。";
+                } else {
+                  status.textContent = "IDを読み取れませんでした。カード右上の番号を入力してください。";
+                }
+              }).catch(function () {
+                if (myRun !== ocrRun) return;
+                status.textContent = "IDを読み取れませんでした。カード右上の番号を入力してください。";
+              });
+            };
+            img.onerror = function () {
+              if (myRun !== ocrRun) return;
+              status.textContent = "カード右上の番号を入力してください。";
+            };
+            img.src = photoData;
+          });
+        }
+        document.getElementById("ticket-id").addEventListener("input", function () {
+          this.value = this.value.replace(/[^0-9]/g, "");
+          document.getElementById("id-error").classList.remove("show");
+        });
 
         /* ---------- 送信 ---------- */
         var sending = false;
@@ -440,6 +687,12 @@
           document.getElementById("photo-error").classList.toggle("show", !photoData);
           if (!emailOk) { emailInput.focus(); return; }
           if (!photoData) { document.getElementById("btn-camera").focus(); return; }
+
+          var ticketId = document.getElementById("ticket-id").value.trim();
+          var idOk = /^[0-9]+$/.test(ticketId);
+          document.getElementById("id-error").classList.toggle("show", !idOk);
+          if (!idOk) { document.getElementById("ticket-id").focus(); return; }
+          photoName = buildPhotoName(ticketId);
 
           var storeName = getStore();
           var now = new Date();
@@ -454,15 +707,16 @@
           var formBody = new URLSearchParams();
           formBody.set("store", storeName);
           formBody.set("email", email);
+          formBody.set("id", ticketId);
           formBody.set("image", photoData.split(",")[1]);
           fetch(RECEIVER, {
             method: "POST",
             mode: "no-cors",
             body: formBody
           }).then(function () {
-            showDone({ email: email, store: storeName, date: dateStr, state: "ok" });
+            showDone({ email: email, store: storeName, id: ticketId, date: dateStr, state: "ok" });
           }).catch(function () {
-            showDone({ email: email, store: storeName, date: dateStr, state: "ng" });
+            showDone({ email: email, store: storeName, id: ticketId, date: dateStr, state: "ng" });
           }).then(function () {
             sending = false;
             btn.disabled = false;
@@ -474,6 +728,7 @@
         function showDone(result) {
           document.getElementById("done-store").textContent = result.store;
           document.getElementById("done-email").textContent = result.email;
+          document.getElementById("done-id").textContent = result.id || "—";
           document.getElementById("done-date").textContent = result.date;
           document.getElementById("done-photo").src = photoData;
           var dl = document.getElementById("btn-download");
@@ -488,7 +743,7 @@
           if (result.state === "ok") {
             title.textContent = "送信が完了しました";
             lead.textContent = "ありがとうございました。チケットが使われましたら、ご入力のメールアドレスへご連絡します。";
-            list.appendChild(statusItem("ok", "送信済み", "写真はドライブの店舗フォルダへ保存され、送信記録へ追加されます"));
+            list.appendChild(statusItem("ok", "送信済み", "写真はドライブの店舗フォルダへ保存され、カードIDと一緒に送信記録へ追加されます"));
           } else {
             title.textContent = "送信できませんでした";
             lead.textContent = "通信に失敗しました。電波の良い場所でもう一度お試しください。写真は下のボタンから保存できます。";
@@ -512,6 +767,13 @@
         document.getElementById("btn-again").addEventListener("click", function () {
           photoData = null;
           photoName = "";
+          capturedAt = null;
+          ocrRun++;
+          closeCamera();
+          document.getElementById("ticket-id").value = "";
+          document.getElementById("id-status").textContent = "";
+          document.getElementById("id-block").hidden = true;
+          document.getElementById("adjust-note").hidden = true;
           document.getElementById("preview").classList.remove("show");
           document.getElementById("done-view").hidden = true;
           document.getElementById("flow-view").hidden = false;
