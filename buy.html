@@ -266,6 +266,22 @@
         font-weight: 800; cursor: pointer; color: var(--ink); text-decoration: none;
       }
 
+      /* ---------- done：同じ内容をまとめて送信 ---------- */
+      .same-panel {
+        margin-top: 16px; padding: 16px; border-radius: 14px;
+        background: var(--surface-soft); text-align: center;
+      }
+      .same-panel .same-lead { font-size: 1.05rem; font-weight: 700; color: var(--ink); margin: 0 0 6px; }
+      .same-panel input[type="number"] {
+        width: 4.2em; padding: 8px 6px; margin: 0 4px; text-align: center;
+        font-size: 1.1rem; font-weight: 800; color: var(--ink);
+        border: 2px solid var(--line); border-radius: 10px; background: var(--surface);
+      }
+      .same-panel .same-note { font-size: 0.85rem; color: var(--muted); margin: 0 0 6px; }
+      .same-panel .same-progress { font-size: 0.95rem; font-weight: 700; color: var(--ink); margin: 8px 0 0; }
+      .same-panel .same-error { font-size: 0.9rem; font-weight: 700; color: var(--danger); margin: 8px 0 0; }
+      .same-panel .send-btn { margin-top: 12px; }
+
       /* ---------- admin ---------- */
       .admin {
         margin-top: 34px; border: 1px dashed var(--line); border-radius: 20px;
@@ -453,6 +469,16 @@
           <ul class="status-list" id="status-list"></ul>
           <a class="ghost-btn" id="btn-download" download>写真を保存する</a>
           <button type="button" class="ghost-btn" id="btn-again">もう1枚撮影する</button>
+          <!-- クラファン専用：直前に送った内容のまま、残りをまとめて送信する -->
+          <button type="button" class="ghost-btn" id="btn-same" hidden>同じ内容を送信する</button>
+          <div class="same-panel" id="same-panel" hidden>
+            <p class="same-lead">あと <input type="number" id="same-count" min="1" step="1" inputmode="numeric" /> 枚を同じにする</p>
+            <p class="same-note">直前に送信した内容（お名前・メール・メッセージ）で、そのまま送信します。1枚ごとに新しい管理番号のカード画像が作られます。</p>
+            <p class="same-progress" id="same-progress" hidden></p>
+            <p class="same-error" id="same-error" hidden></p>
+            <button type="button" class="send-btn" id="btn-same-run">この内容で送信する</button>
+            <button type="button" class="ghost-btn" id="btn-same-cancel">やめる</button>
+          </div>
         </section>
       </div>
 
@@ -565,6 +591,7 @@
         var cfPersonal = isCrowdfunding && !!cfId;
         var cfImages = [];        // サーバー側に記録済みのカード画像 {url, thumb}
         var cfReady = !cfPersonal; // 個人URLでは照会が終わるまで送信させない
+        var lastSentCf = null;    // 直前に送信できたクラファンの内容 {name, email, message}（「同じ内容を送信する」用）
         function cfThumb(url) {
           var m = String(url || "").match(/[-\w]{25,}/);
           return m ? ("https://drive.google.com/thumbnail?id=" + m[0] + "&sz=w1000") : url;
@@ -1278,6 +1305,164 @@
           }
         });
 
+        /* ---------- クラファン：同じ内容を1件送信する（通常の送信と同じ受け口フロー） ----------
+           成功したら {ok:true, no, dateStr, idMissing}、失敗したら {ok:false, error, dateStr} を返す。
+           残数（cfRemaining）の更新と、バナー・残り表示の更新もここで行う */
+        function sendOneCfMessage(name, email, message) {
+          var storeName = getStore();
+          var now = new Date();
+          var dateStr = now.getFullYear() + "/" + pad(now.getMonth() + 1) + "/" + pad(now.getDate()) +
+                        " " + pad(now.getHours()) + ":" + pad(now.getMinutes());
+          return buildCardImage(message, now).then(function (url) {
+            photoData = url;
+            capturedAt = now;
+            photoName = buildPhotoName();
+            var formBody = new URLSearchParams();
+            formBody.set("store", storeName);
+            formBody.set("name", name);
+            formBody.set("email", email);
+            /* クラファンも通常購入と同じく「写真」として送る（メッセージはカード画像の中に入っている） */
+            formBody.set("photo", photoData);
+            /* 個人URLのときは支援者IDも送る（受け口が残数を管理する） */
+            if (cfPersonal) formBody.set("cf", cfId);
+            return fetch(RECEIVER, { method: "POST", body: formBody })
+              .then(function (r) { return r.json(); })
+              .then(function (j) {
+                if (!j || !j.ok) return { ok: false, error: (j && j.error) || "", dateStr: dateStr };
+                /* 個人URLではサーバーが返した残数を正とする */
+                if (cfPersonal && typeof j.cfRemaining === "number") cfRemaining = j.cfRemaining;
+                else cfRemaining = Math.max(0, cfRemaining - 1); /* 送信できた分だけ残り枚数を減らす */
+                updateCfRemaining(); /* 上部バナーとカード内の残り表示をその場で更新する */
+                if (cfPersonal && j.url) cfImages.push({ url: j.url, thumb: cfThumb(j.url) });
+                if (j.no) {
+                  /* 2段階目：受け口が採番したIDを入れた画像を作り直し、記録済みの写真と差し替える。
+                     差し替えに失敗しても購入自体は成立しているので、成功として扱う */
+                  return buildCardImage(message, now, j.no).then(function (idUrl) {
+                    var form2 = new URLSearchParams();
+                    form2.set("action", "updatePhoto");
+                    form2.set("no", String(j.no));
+                    form2.set("photo", idUrl);
+                    return fetch(RECEIVER, { method: "POST", body: form2 })
+                      .then(function (r) { return r.json(); })
+                      .then(function (j2) {
+                        var idOk = !!(j2 && j2.ok);
+                        if (idOk) photoData = idUrl; /* 完了画面にはID入りの最終画像を出す */
+                        return { ok: true, no: j.no, dateStr: dateStr, idMissing: !idOk };
+                      })
+                      .catch(function () { return { ok: true, no: j.no, dateStr: dateStr, idMissing: true }; });
+                  }).catch(function () { return { ok: true, no: j.no, dateStr: dateStr, idMissing: true }; });
+                }
+                return { ok: true, no: j.no, dateStr: dateStr, idMissing: false };
+              });
+          }).catch(function () {
+            return { ok: false, error: "", dateStr: dateStr };
+          });
+        }
+
+        /* ---------- クラファン：「同じ内容を送信する」（残りをまとめて送信） ---------- */
+        var sameSending = false;
+        function resetSamePanel() {
+          var panel = document.getElementById("same-panel");
+          panel.hidden = true;
+          var prog = document.getElementById("same-progress");
+          prog.hidden = true;
+          prog.textContent = "";
+          var err = document.getElementById("same-error");
+          err.hidden = true;
+          err.textContent = "";
+          document.getElementById("btn-same-run").disabled = false;
+          document.getElementById("btn-same-cancel").disabled = false;
+        }
+        document.getElementById("btn-same").addEventListener("click", function () {
+          if (sameSending) return;
+          var panel = document.getElementById("same-panel");
+          var input = document.getElementById("same-count");
+          input.max = String(cfRemaining);
+          input.value = String(cfRemaining); /* 初期値は残り枚数 */
+          var err = document.getElementById("same-error");
+          err.hidden = true;
+          err.textContent = "";
+          panel.hidden = false;
+          input.focus();
+        });
+        document.getElementById("btn-same-cancel").addEventListener("click", function () {
+          if (sameSending) return;
+          document.getElementById("same-panel").hidden = true;
+        });
+        document.getElementById("btn-same-run").addEventListener("click", function () {
+          if (sameSending) return;
+          if (!lastSentCf) return;
+          if (cfRemaining <= 0) return;
+          var input = document.getElementById("same-count");
+          var err = document.getElementById("same-error");
+          var prog = document.getElementById("same-progress");
+          var n = parseInt(input.value, 10);
+          if (isNaN(n) || n < 1) {
+            err.textContent = "枚数は1以上で入力してください。";
+            err.hidden = false;
+            input.focus();
+            return;
+          }
+          if (n > cfRemaining) { n = cfRemaining; input.value = String(n); } /* 残りを超える指定は残り枚数に丸める */
+          err.hidden = true;
+          err.textContent = "";
+          sameSending = true;
+          var runBtn = document.getElementById("btn-same-run");
+          var cancelBtn = document.getElementById("btn-same-cancel");
+          var againBtn = document.getElementById("btn-again");
+          var sameBtn = document.getElementById("btn-same");
+          runBtn.disabled = true;
+          cancelBtn.disabled = true;
+          againBtn.disabled = true;
+          sameBtn.disabled = true;
+          prog.hidden = false;
+          var sentCount = 0;
+          var lastResult = null;
+          function step(i) {
+            if (i > n || cfRemaining <= 0) { finish(null); return; }
+            prog.textContent = n + "枚中" + i + "枚目を送信中…";
+            sendOneCfMessage(lastSentCf.name, lastSentCf.email, lastSentCf.message).then(function (res) {
+              if (res && res.ok) {
+                sentCount++;
+                lastResult = res;
+                step(i + 1);
+              } else {
+                finish((res && res.error) || "");
+              }
+            });
+          }
+          function finish(failError) {
+            sameSending = false;
+            runBtn.disabled = false;
+            cancelBtn.disabled = false;
+            againBtn.disabled = false;
+            sameBtn.disabled = false;
+            if (failError === null) {
+              /* すべて送信できた：通常の完了表示へ（残り0なら完了画面、残りがあれば次へ進める表示） */
+              resetSamePanel();
+              showDone({ mode: "buy", name: lastSentCf.name, email: lastSentCf.email, store: getStore(), date: lastResult.dateStr, state: "ok", no: lastResult.no, message: lastSentCf.message, idMissing: !!lastResult.idMissing });
+            } else {
+              /* 途中で失敗：そこで止めて、何枚まで送れたかを表示する */
+              prog.hidden = true;
+              if (sentCount > 0) {
+                err.textContent = sentCount + "枚まで送信できましたが、途中で送信できませんでした。" +
+                  (failError ? "受け口でエラーが発生しました（" + failError + "）。" : "通信に失敗しました。") +
+                  "残りは " + cfRemaining + " 枚です。";
+              } else {
+                err.textContent = "送信できませんでした。" +
+                  (failError ? "受け口でエラーが発生しました（" + failError + "）。" : "通信に失敗しました。") +
+                  "残りは " + cfRemaining + " 枚です。";
+              }
+              err.hidden = false;
+              /* 「次のメッセージを入力する」ボタンの残り表示も現在の残数にそろえる */
+              if (cfRemaining > 0) {
+                againBtn.innerHTML = "次のメッセージを入力する<br>（残り" + cfRemaining + "枚）";
+              }
+            }
+          }
+          step(1);
+        });
+
         /* ---------- クラファン個人URL：完了画面（メッセージのみ。カード画像の一覧は出さない） ---------- */
         /* 個人URLで残り0のまま開かれたとき：入力フォームではなく完了画面を出す */
         function showCfComplete() {
@@ -1287,6 +1472,8 @@
           document.getElementById("status-list").innerHTML = "";
           document.getElementById("btn-download").hidden = true;
           document.getElementById("btn-again").hidden = true;
+          document.getElementById("btn-same").hidden = true;
+          document.getElementById("same-panel").hidden = true;
           document.getElementById("flow-view").hidden = true;
           document.getElementById("done-view").hidden = false;
           window.scrollTo({ top: 0 });
@@ -1295,6 +1482,9 @@
         /* ---------- 完了画面 ---------- */
         function showDone(result) {
           document.getElementById("done-summary-main").hidden = false;
+          /* 「同じ内容を送信する」は、表示のたびに閉じた状態へ戻す（出す条件は下で判定する） */
+          document.getElementById("btn-same").hidden = true;
+          resetSamePanel();
           var isUse = (result.mode === "use");
           document.getElementById("label-name").hidden = isUse;
           document.getElementById("done-name").hidden = isUse;
@@ -1343,10 +1533,14 @@
                 }
                 /* クラファン：残り枚数に応じて、次へ進めるか完了かを表示する */
                 var againBtn = document.getElementById("btn-again");
+                /* 「同じ内容を送信する」用に、送信できた内容を覚えておく */
+                lastSentCf = { name: result.name, email: result.email, message: result.message };
                 if (cfRemaining > 0) {
                   lead.textContent += "残り " + cfRemaining + " 枚あります。下のボタンから次のメッセージを入力してください。";
                   againBtn.hidden = false;
                   againBtn.innerHTML = "次のメッセージを入力する<br>（残り" + cfRemaining + "枚）";
+                  /* 残りがあるときだけ「同じ内容を送信する」ボタンを出す */
+                  document.getElementById("btn-same").hidden = false;
                 } else {
                   title.textContent = cfTotal + "枚すべて入力が終わりました";
                   lead.textContent = cfTotal + "枚分のメッセージをすべて受け付けました。ありがとうございました。チケットが使われましたら、ご入力のメールアドレスへご連絡します。";
