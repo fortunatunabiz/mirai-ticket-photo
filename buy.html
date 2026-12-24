@@ -1227,7 +1227,7 @@
                 if (cfRemaining > 0) {
                   lead.textContent += "残り " + cfRemaining + " 枚あります。下のボタンから次のメッセージを入力してください。";
                   againBtn.hidden = false;
-                  againBtn.textContent = "次のメッセージを入力する（残り" + cfRemaining + "枚）";
+                  againBtn.innerHTML = "次のメッセージを入力する<br>（残り" + cfRemaining + "枚）";
                 } else {
                   title.textContent = cfTotal + "枚すべて入力が終わりました";
                   lead.textContent = cfTotal + "枚分のメッセージをすべて受け付けました。ありがとうございました。チケットが使われましたら、ご入力のメールアドレスへご連絡します。";
