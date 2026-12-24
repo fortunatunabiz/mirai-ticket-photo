@@ -74,6 +74,20 @@
         padding: 8px 16px; border-radius: 999px;
       }
       .store-chip svg { width: 18px; height: 18px; flex: none; }
+
+      /* ---------- クラファン：残り枚数バナー（上部） ---------- */
+      .cf-banner {
+        margin-top: 14px; padding: 13px 18px; border-radius: 14px;
+        background: var(--accent); color: var(--accent-ink);
+        box-shadow: var(--shadow);
+        display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap;
+      }
+      .cf-banner .cf-banner-main { font-size: 1.3rem; font-weight: 800; letter-spacing: 0.02em; }
+      .cf-banner .cf-banner-sub { font-size: 0.88rem; font-weight: 700; opacity: 0.92; }
+      .cf-banner.done { background: var(--ok); color: #fff; }
+      .cf-banner.loading { background: var(--surface-soft); color: var(--muted); box-shadow: none; }
+      .cf-banner.loading .cf-banner-main { font-size: 1.05rem; }
+
       h1 {
         font-size: 1.55rem; line-height: 1.45; font-weight: 800;
         margin: 16px 0 8px; letter-spacing: 0.01em;
@@ -315,6 +329,11 @@
           <span id="store-chip-name">店舗を確認中…</span>
         </span>
 
+        <!-- クラファン専用：残り枚数バナー（開いてすぐ見える位置。通常店舗では表示されない） -->
+        <div class="cf-banner" id="cf-top-banner" hidden>
+          <span class="cf-banner-main" id="cf-top-banner-main">残り ― 枚</span>
+          <span class="cf-banner-sub" id="cf-top-banner-sub"></span>
+        </div>
 
         <h1 id="page-title">みらいチケットの<br />ご購入ありがとうございます</h1>
         <p class="lead" id="page-lead">やることは2つだけです。購入者のお名前とメールアドレスを入れて、チケットの<strong>表面</strong>を撮影して送ってください。</p>
@@ -506,11 +525,41 @@
         var cfRemaining = cfTotal;
         function updateCfRemaining() {
           var el = document.getElementById("cf-remaining");
-          if (!el) return;
-          el.hidden = false;
-          el.textContent = cfRemaining > 0
-            ? ("このリンクでは " + cfTotal + " 枚分のメッセージを入力できます。残り " + cfRemaining + " 枚です。")
-            : (cfTotal + " 枚すべて入力が終わりました。ありがとうございました。");
+          if (el) {
+            el.hidden = false;
+            el.textContent = cfRemaining > 0
+              ? ("このリンクでは " + cfTotal + " 枚分のメッセージを入力できます。残り " + cfRemaining + " 枚です。")
+              : (cfTotal + " 枚すべて入力が終わりました。ありがとうございました。");
+          }
+          updateCfTopBanner();
+        }
+        /* ページ上部の残り枚数バナー（クラファンのみ。開いてすぐ見える位置に出す）。
+           残数の状態が変わるたびに updateCfRemaining 経由でここも更新される */
+        function updateCfTopBanner() {
+          var banner = document.getElementById("cf-top-banner");
+          if (!banner) return;
+          if (!isCrowdfunding) { banner.hidden = true; return; }
+          var main = document.getElementById("cf-top-banner-main");
+          var sub = document.getElementById("cf-top-banner-sub");
+          banner.hidden = false;
+          if (cfPersonal && !cfReady) {
+            /* 個人URL：サーバーへ残数を照会している間 */
+            banner.classList.add("loading");
+            banner.classList.remove("done");
+            main.textContent = "残り枚数を確認しています…";
+            sub.textContent = "";
+            return;
+          }
+          banner.classList.remove("loading");
+          if (cfRemaining > 0) {
+            banner.classList.remove("done");
+            main.textContent = "残り " + cfRemaining + " 枚";
+            sub.textContent = "あと " + cfRemaining + " 枚のメッセージを入力できます（全 " + cfTotal + " 枚）";
+          } else {
+            banner.classList.add("done");
+            main.textContent = "すべて入力が終わりました";
+            sub.textContent = "全 " + cfTotal + " 枚のメッセージを受け付けました。ありがとうございました。";
+          }
         }
         /* ---------- クラファン個人URL（cfパラメータ付き） ----------
            残数はセッションではなくサーバー（受け口の照会 cfstatus）が正。
@@ -1174,6 +1223,7 @@
                   /* 個人URLではサーバーが返した残数を正とし、記録された画像も完了画面用に控える */
                   if (cfPersonal && typeof j.cfRemaining === "number") cfRemaining = j.cfRemaining;
                   else cfRemaining = Math.max(0, cfRemaining - 1); /* 送信できた分だけ残り枚数を減らす */
+                  updateCfRemaining(); /* 上部バナーとカード内の残り表示をその場で更新する */
                   if (cfPersonal && j.url) cfImages.push({ url: j.url, thumb: cfThumb(j.url) });
                 }
                 if (isMsg && j.no) {
