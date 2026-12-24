@@ -123,6 +123,14 @@
         background: var(--surface); font-size: 1rem;
       }
       .field input:focus { outline: none; border-color: var(--accent); }
+      .field textarea {
+        width: 100%; padding: 12px 14px;
+        border: 2px solid var(--line); border-radius: 12px;
+        background: var(--surface); font-size: 1rem; line-height: 1.7;
+        resize: vertical; min-height: 9em;
+      }
+      .field textarea:focus { outline: none; border-color: var(--accent); }
+      .char-count { margin: 4px 0 0; font-size: 0.8rem; color: var(--muted); text-align: right; }
       .error { display: none; margin: 8px 0 0; font-size: 0.88rem; font-weight: 700; color: var(--danger); }
       .error.show { display: block; }
 
@@ -337,7 +345,7 @@
         </section>
 
         <!-- 2. 撮影・送信 -->
-        <section class="card">
+        <section class="card" id="photo-card">
           <div class="card-head">
             <span class="badge" id="photo-badge">2</span>
             <h2 id="photo-title">チケットの表面を撮影<span class="req">必須</span></h2>
@@ -375,6 +383,21 @@
           <p class="error" id="photo-error">チケットの写真を撮影してください。</p>
         </section>
 
+        <!-- 2'. メッセージ入力・送信（クラファン専用。通常店舗では表示されない） -->
+        <section class="card" id="message-card" hidden>
+          <div class="card-head">
+            <span class="badge">2</span>
+            <h2>子どもへのメッセージ<span class="req">必須</span></h2>
+          </div>
+          <p class="hint">チケットを受け取る子どもへのメッセージを、30文字までで入力してください。カードへ手書きする代わりに、このメッセージがそのまま記録されます。</p>
+          <div class="field">
+            <label for="message">メッセージ（30文字まで）</label>
+            <textarea id="message" maxlength="30" placeholder="例：ごはんをたくさん食べて、元気に大きくなってね。応援してるよ。"></textarea>
+            <p class="char-count"><span id="char-count">0</span> / 30文字</p>
+          </div>
+          <p class="error" id="message-error">メッセージを入力してください（30文字まで）。</p>
+        </section>
+
         <button type="button" class="send-btn" id="btn-send">送信する</button>
       </div>
 
@@ -391,7 +414,8 @@
               <dt>お店</dt><dd id="done-store">—</dd>
               <dt id="label-name">購入者名</dt><dd id="done-name">—</dd>
               <dt id="label-email">メール</dt><dd id="done-email">—</dd>
-              <dt>撮影日時</dt><dd id="done-date">—</dd>
+              <dt id="label-message" hidden>メッセージ</dt><dd id="done-message" hidden>—</dd>
+              <dt id="label-date">撮影日時</dt><dd id="done-date">—</dd>
               <dt>管理番号</dt><dd id="done-no">—</dd>
             </dl>
             <img id="done-photo" alt="送信したみらいチケット表面の写真" />
@@ -444,6 +468,25 @@
         function getStoreDisplay() { return STORE_DISPLAY[store] || store; }
         document.getElementById("store-chip-name").textContent = getStoreDisplay();
         function getStore() { return store; }
+
+        /* ---------- クラファン判定（店舗名が「クラファン」で始まる場合は、撮影ではなくメッセージ入力） ---------- */
+        var isCrowdfunding = getStore().indexOf("クラファン") === 0;
+        var messageInput = document.getElementById("message");
+        if (messageInput) {
+          messageInput.addEventListener("input", function () {
+            /* maxlengthでも数え方は環境でぶれるため、30文字を超えたら切り捨てて確実に上限を守る */
+            if (messageInput.value.length > 30) messageInput.value = messageInput.value.slice(0, 30);
+            document.getElementById("char-count").textContent = messageInput.value.length;
+            document.getElementById("message-error").classList.remove("show");
+          });
+        }
+        if (isCrowdfunding) {
+          document.getElementById("page-lead").innerHTML = "やることは2つだけです。購入者のお名前とメールアドレスを入れて、子どもへの<strong>メッセージ</strong>（30文字まで）を入力して送ってください。";
+          document.getElementById("step2").innerHTML = "<span class=\"num\">2</span>メッセージを入力";
+          document.getElementById("photo-card").hidden = true;
+          document.getElementById("message-card").hidden = false;
+          document.getElementById("btn-again").textContent = "もう1件送る";
+        }
 
         /* ---------- ステップ表示 ---------- */
         var emailInput = document.getElementById("email");
@@ -902,8 +945,18 @@
             if (!nameOk) { nameInput.focus(); return; }
             if (!emailOk) { emailInput.focus(); return; }
           }
-          document.getElementById("photo-error").classList.toggle("show", !photoData);
-          if (!photoData) { document.getElementById("btn-shoot").focus(); return; }
+          var isMsg = isCrowdfunding && !isUse;
+          var message = "";
+          if (isMsg) {
+            message = messageInput.value.trim();
+            if (message.length > 30) message = message.slice(0, 30);
+            var msgOk = message.length > 0;
+            document.getElementById("message-error").classList.toggle("show", !msgOk);
+            if (!msgOk) { messageInput.focus(); return; }
+          } else {
+            document.getElementById("photo-error").classList.toggle("show", !photoData);
+            if (!photoData) { document.getElementById("btn-shoot").focus(); return; }
+          }
 
           photoName = buildPhotoName();
           lastBuyerName = buyerName;
@@ -927,19 +980,23 @@
             formBody.set("name", buyerName);
             formBody.set("email", email);
           }
-          formBody.set("photo", photoData);
+          if (isMsg) {
+            formBody.set("message", message);
+          } else {
+            formBody.set("photo", photoData);
+          }
           fetch(RECEIVER, {
             method: "POST",
             body: formBody
           }).then(function (r) { return r.json(); })
           .then(function (j) {
             if (j && j.ok) {
-              showDone({ mode: mode, name: buyerName, email: email, store: storeName, date: dateStr, state: "ok", no: j.no });
+              showDone({ mode: mode, name: buyerName, email: email, store: storeName, date: dateStr, state: "ok", no: j.no, message: message });
             } else {
-              showDone({ mode: mode, name: buyerName, email: email, store: storeName, date: dateStr, state: "ng", error: (j && j.error) || "" });
+              showDone({ mode: mode, name: buyerName, email: email, store: storeName, date: dateStr, state: "ng", error: (j && j.error) || "", message: message });
             }
           }).catch(function () {
-            showDone({ mode: mode, name: buyerName, email: email, store: storeName, date: dateStr, state: "ng", error: "" });
+            showDone({ mode: mode, name: buyerName, email: email, store: storeName, date: dateStr, state: "ng", error: "", message: message });
           }).then(function () {
             sending = false;
             btn.disabled = false;
@@ -959,10 +1016,22 @@
           document.getElementById("done-email").textContent = result.email;
           document.getElementById("done-date").textContent = result.date;
           document.getElementById("done-no").textContent = (result.state === "ok" && result.no) ? ("No." + result.no) : "—";
-          document.getElementById("done-photo").src = photoData;
+          /* クラファン（メッセージ送信）のときは写真の代わりにメッセージを表示し、写真保存ボタンは出さない */
+          var hasMessage = !!result.message;
+          document.getElementById("label-message").hidden = !hasMessage;
+          var doneMessage = document.getElementById("done-message");
+          doneMessage.hidden = !hasMessage;
+          doneMessage.textContent = result.message || "—";
+          document.getElementById("label-date").textContent = hasMessage ? "送信日時" : "撮影日時";
+          var donePhoto = document.getElementById("done-photo");
+          donePhoto.hidden = hasMessage;
+          if (!hasMessage) donePhoto.src = photoData;
           var dl = document.getElementById("btn-download");
-          dl.href = photoData;
-          dl.setAttribute("download", photoName || "mirai-ticket.jpg");
+          dl.hidden = hasMessage;
+          if (!hasMessage) {
+            dl.href = photoData;
+            dl.setAttribute("download", photoName || "mirai-ticket.jpg");
+          }
 
           var title = document.getElementById("done-title");
           var lead = document.getElementById("done-lead");
@@ -976,11 +1045,19 @@
               list.appendChild(statusItem("ok", "送信済み", "写真はドライブの店舗フォルダへ保存され、利用として記録されます"));
             } else {
               lead.textContent = "ありがとうございました。チケットが使われましたら、ご入力のメールアドレスへご連絡します。";
-              list.appendChild(statusItem("ok", "送信済み", "写真はドライブの店舗フォルダへ保存され、購入者名と一緒に送信記録へ追加されます"));
+              if (hasMessage) {
+                list.appendChild(statusItem("ok", "送信済み", "メッセージは購入者名と一緒に送信記録へ追加されます"));
+              } else {
+                list.appendChild(statusItem("ok", "送信済み", "写真はドライブの店舗フォルダへ保存され、購入者名と一緒に送信記録へ追加されます"));
+              }
             }
           } else {
             title.textContent = "送信できませんでした";
-            lead.textContent = result.error ? ("受け口でエラーが発生しました（" + result.error + "）。もう一度お試しください。写真は下のボタンから保存できます。") : "通信に失敗しました。電波の良い場所でもう一度お試しください。写真は下のボタンから保存できます。";
+            if (hasMessage) {
+              lead.textContent = result.error ? ("受け口でエラーが発生しました（" + result.error + "）。もう一度お試しください。") : "通信に失敗しました。電波の良い場所でもう一度お試しください。";
+            } else {
+              lead.textContent = result.error ? ("受け口でエラーが発生しました（" + result.error + "）。もう一度お試しください。写真は下のボタンから保存できます。") : "通信に失敗しました。電波の良い場所でもう一度お試しください。写真は下のボタンから保存できます。";
+            }
             list.appendChild(statusItem("ng", "送信失敗", "受け口（Apps Script）への送信"));
           }
 
@@ -1011,6 +1088,11 @@
           document.getElementById("crop-note").hidden = true;
           document.getElementById("adjust-note").hidden = true;
           document.getElementById("preview").classList.remove("show");
+          if (isCrowdfunding && messageInput) {
+            messageInput.value = "";
+            document.getElementById("char-count").textContent = "0";
+            document.getElementById("message-error").classList.remove("show");
+          }
           if (lastBuyerName) nameInput.value = lastBuyerName;
           if (lastEmail) emailInput.value = lastEmail;
           document.getElementById("done-view").hidden = true;
