@@ -420,7 +420,7 @@
           </div>
           <h2 id="done-title">送信が完了しました</h2>
           <p id="done-lead">ありがとうございました。チケットが使われましたら、ご入力のメールアドレスへご連絡します。</p>
-          <div class="summary">
+          <div class="summary" id="done-summary-main">
             <dl>
               <dt>お店</dt><dd id="done-store">—</dd>
               <dt id="label-name">購入者名</dt><dd id="done-name">—</dd>
@@ -430,6 +430,10 @@
               <dt>管理番号</dt><dd id="done-no">—</dd>
             </dl>
             <img id="done-photo" alt="送信したみらいチケット表面の写真" />
+          </div>
+          <div class="summary" id="cf-summary" hidden>
+            <p style="margin:0;font-weight:800;">送信したカード画像</p>
+            <div id="cf-images-list"></div>
           </div>
           <ul class="status-list" id="status-list"></ul>
           <a class="ghost-btn" id="btn-download" download>写真を保存する</a>
@@ -508,6 +512,30 @@
             ? ("このリンクでは " + cfTotal + " 枚分のメッセージを入力できます。残り " + cfRemaining + " 枚です。")
             : (cfTotal + " 枚すべて入力が終わりました。ありがとうございました。");
         }
+        /* ---------- クラファン個人URL（cfパラメータ付き） ----------
+           残数はセッションではなくサーバー（受け口の照会 cfstatus）が正。
+           後日に同じURLを開き直しても残数は戻らない。残り0なら入力フォームではなく、
+           送信済みカード画像を全て表示する完了画面にする */
+        var cfId = params.get("cf") || "";
+        var cfPersonal = isCrowdfunding && !!cfId;
+        var cfImages = [];        // サーバー側に記録済みのカード画像 {url, thumb}
+        var cfReady = !cfPersonal; // 個人URLでは照会が終わるまで送信させない
+        function cfThumb(url) {
+          var m = String(url || "").match(/[-\w]{25,}/);
+          return m ? ("https://drive.google.com/thumbnail?id=" + m[0] + "&sz=w1000") : url;
+        }
+        function fetchCfStatus() {
+          return fetch(RECEIVER + "?action=cfstatus&cf=" + encodeURIComponent(cfId))
+            .then(function (r) { return r.json(); });
+        }
+        function applyCfStatus(j) {
+          if (j && typeof j.total === "number" && j.total > 0) cfTotal = j.total;
+          if (j && typeof j.remaining === "number") cfRemaining = j.remaining;
+          if (j && j.images) cfImages = j.images;
+          if (j && j.name && !nameInput.value) nameInput.value = j.name;
+          if (j && j.email && !emailInput.value) emailInput.value = j.email;
+          updateCfRemaining();
+        }
         if (isCrowdfunding) {
           document.getElementById("page-lead").innerHTML = "やることは2つだけです。購入者のお名前とメールアドレスを入れて、子どもへの<strong>メッセージ</strong>（30文字まで）を入力して送ってください。";
           document.getElementById("step2").innerHTML = "<span class=\"num\">2</span>メッセージを入力";
@@ -515,6 +543,28 @@
           document.getElementById("message-card").hidden = false;
           document.getElementById("btn-again").textContent = "もう1件送る";
           updateCfRemaining();
+          if (cfPersonal) {
+            /* 個人URL：開いたらまずサーバーへ残数を照会する。照会中は送信不可 */
+            var cfEl = document.getElementById("cf-remaining");
+            if (cfEl) cfEl.textContent = "残り枚数を確認しています…";
+            var sendBtn0 = document.getElementById("btn-send");
+            sendBtn0.disabled = true;
+            fetchCfStatus().then(function (j) {
+              cfReady = true;
+              sendBtn0.disabled = false;
+              if (j && j.ok) {
+                applyCfStatus(j);
+                if (cfRemaining <= 0) showCfComplete();
+              } else {
+                /* 照会できなかった場合は、このページを開いている間の管理（従来方式）で続ける */
+                updateCfRemaining();
+              }
+            }).catch(function () {
+              cfReady = true;
+              sendBtn0.disabled = false;
+              updateCfRemaining();
+            });
+          }
         }
 
         /* ---------- クラファン：メッセージをカード画像化 ---------- */
@@ -1061,6 +1111,7 @@
         var sending = false;
         document.getElementById("btn-send").addEventListener("click", function () {
           if (sending) return;
+          if (cfPersonal && !cfReady) return; /* 個人URL：残数の照会が終わるまでは送信しない */
           var isUse = (mode === "use");
           var buyerName = isUse ? "" : nameInput.value.trim();
           var email = isUse ? "" : emailInput.value.trim();
@@ -1111,13 +1162,20 @@
             }
             /* クラファンも通常購入と同じく「写真」として送る（メッセージはカード画像の中に入っている） */
             formBody.set("photo", photoData);
+            /* 個人URLのときは支援者IDも送る（受け口が残数を管理する） */
+            if (cfPersonal) formBody.set("cf", cfId);
             fetch(RECEIVER, {
               method: "POST",
               body: formBody
             }).then(function (r) { return r.json(); })
             .then(function (j) {
               if (j && j.ok) {
-                if (isMsg) cfRemaining = Math.max(0, cfRemaining - 1); /* 送信できた分だけ残り枚数を減らす */
+                if (isMsg) {
+                  /* 個人URLではサーバーが返した残数を正とし、記録された画像も完了画面用に控える */
+                  if (cfPersonal && typeof j.cfRemaining === "number") cfRemaining = j.cfRemaining;
+                  else cfRemaining = Math.max(0, cfRemaining - 1); /* 送信できた分だけ残り枚数を減らす */
+                  if (cfPersonal && j.url) cfImages.push({ url: j.url, thumb: cfThumb(j.url) });
+                }
                 if (isMsg && j.no) {
                   /* クラファン2段階目：受け口が採番したIDを入れた画像を作り直し、
                      受け口の updatePhoto で記録済みの写真と差し替える。
@@ -1174,8 +1232,49 @@
           }
         });
 
+        /* ---------- クラファン個人URL：完了画面（送信済み画像の一覧） ---------- */
+        function renderCfImages() {
+          var box = document.getElementById("cf-summary");
+          var list = document.getElementById("cf-images-list");
+          if (!box || !list) return;
+          list.innerHTML = "";
+          var n = 0;
+          (cfImages || []).forEach(function (im) {
+            var url = (typeof im === "string") ? im : (im && im.url) || "";
+            var thumb = (typeof im === "string") ? cfThumb(im) : (im && (im.thumb || im.url)) || "";
+            if (!url) return;
+            var a = document.createElement("a");
+            a.href = url;
+            a.target = "_blank";
+            a.rel = "noopener";
+            var img = document.createElement("img");
+            img.src = thumb;
+            img.alt = "送信したカード画像";
+            img.loading = "lazy";
+            a.appendChild(img);
+            list.appendChild(a);
+            n++;
+          });
+          box.hidden = (n === 0);
+        }
+        /* 個人URLで残り0のまま開かれたとき：入力フォームではなく完了画面を出す */
+        function showCfComplete() {
+          document.getElementById("done-title").textContent = cfTotal + "枚すべて入力が終わりました";
+          document.getElementById("done-lead").textContent = cfTotal + "枚分のメッセージは、すべて受け付け済みです。ありがとうございました。送信したカード画像は下記のとおりです。";
+          document.getElementById("done-summary-main").hidden = true;
+          document.getElementById("status-list").innerHTML = "";
+          document.getElementById("btn-download").hidden = true;
+          document.getElementById("btn-again").hidden = true;
+          renderCfImages();
+          document.getElementById("flow-view").hidden = true;
+          document.getElementById("done-view").hidden = false;
+          window.scrollTo({ top: 0 });
+        }
+
         /* ---------- 完了画面 ---------- */
         function showDone(result) {
+          document.getElementById("done-summary-main").hidden = false;
+          document.getElementById("cf-summary").hidden = true;
           var isUse = (result.mode === "use");
           document.getElementById("label-name").hidden = isUse;
           document.getElementById("done-name").hidden = isUse;
@@ -1232,6 +1331,7 @@
                   title.textContent = cfTotal + "枚すべて入力が終わりました";
                   lead.textContent = cfTotal + "枚分のメッセージをすべて受け付けました。ありがとうございました。チケットが使われましたら、ご入力のメールアドレスへご連絡します。";
                   againBtn.hidden = true;
+                  renderCfImages(); /* 個人URLでは、送信済みのカード画像を全て並べる */
                 }
               } else {
                 list.appendChild(statusItem("ok", "送信済み", "写真はドライブの店舗フォルダへ保存され、購入者名と一緒に送信記録へ追加されます"));
