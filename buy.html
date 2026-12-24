@@ -246,6 +246,7 @@
       .done-icon svg { width: 38px; height: 38px; }
       .done-card h2 { font-size: 1.35rem; margin: 0 0 8px; font-weight: 800; }
       .done-card p { color: var(--muted); margin: 0 0 6px; font-size: 0.95rem; }
+      #done-lead { white-space: pre-line; }
       .summary {
         text-align: left; background: var(--surface-soft); border-radius: 14px;
         padding: 14px 16px; margin: 18px 0; font-size: 0.92rem;
@@ -1469,7 +1470,7 @@
         /* 個人URLで残り0のまま開かれたとき：入力フォームではなく完了画面を出す */
         function showCfComplete() {
           document.getElementById("done-title").textContent = cfTotal + "枚すべて入力が終わりました";
-          document.getElementById("done-lead").textContent = cfTotal + "枚分のメッセージは、すべて受け付け済みです。ありがとうございました。";
+          document.getElementById("done-lead").textContent = cfTotal + "枚分のメッセージは、すべて受け付け済みです。ありがとうございました。\n子どもが食事してくれたら、メールでご連絡させて頂きます。\n※優先順位は古い順となるため、お時間がかかる場合がありますが、必ず連絡させて頂きます。";
           document.getElementById("done-summary-main").hidden = true;
           document.getElementById("status-list").innerHTML = "";
           document.getElementById("btn-download").hidden = true;
@@ -1545,7 +1546,7 @@
                   document.getElementById("btn-same").hidden = false;
                 } else {
                   title.textContent = cfTotal + "枚すべて入力が終わりました";
-                  lead.textContent = cfTotal + "枚分のメッセージをすべて受け付けました。ありがとうございました。チケットが使われましたら、ご入力のメールアドレスへご連絡します。";
+                  lead.textContent = cfTotal + "枚分のメッセージは、すべて受け付け済みです。ありがとうございました。\n子どもが食事してくれたら、メールでご連絡させて頂きます。\n※優先順位は古い順となるため、お時間がかかる場合がありますが、必ず連絡させて頂きます。";
                   againBtn.hidden = true;
                   /* 完了画面には送信済みカード画像の一覧は出さない（メッセージのみ） */
                 }
