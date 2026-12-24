@@ -404,7 +404,7 @@
             </p>
             <img id="card-preview-img" alt="メッセージを書き込んだ、みらいチケット表面のカード画像" />
             <figcaption>
-              <span>日付は購入した日が自動で入ります。IDは受付後に決まるため「未記入」のままです。</span>
+              <span>日付は購入した日が自動で入ります。IDは受付後に決まる番号が、送信後に自動で入ります（このプレビューでは「未記入」のまま表示されます）。</span>
             </figcaption>
           </figure>
         </section>
@@ -553,13 +553,26 @@
           }
           return rest.length > 0 ? null : lines;
         }
-        function buildCardImage(message, dateObj) {
+        function buildCardImage(message, dateObj, idNo) {
           return new Promise(function (resolve, reject) {
             if (!cardTemplateReady || !cardTemplate) { reject(new Error("template")); return; }
             var canvas = document.createElement("canvas");
             canvas.width = CARD_W; canvas.height = CARD_H;
             var ctx = canvas.getContext("2d");
             ctx.drawImage(cardTemplate, 0, 0, CARD_W, CARD_H);
+            /* ID欄（idNoがあるときだけ）：「未記入」を消して、ID：の太線の上に番号を入れる。
+               座標はテンプレート実測値（1075x650基準）：太線 x742-1009・y88-99、
+               「未記入」 x858-929・y7-28、「ID：」 x745-816・y37-76 */
+            if (idNo) {
+              ctx.fillStyle = "#ffffff";
+              ctx.fillRect(848, 0, 96, 38);
+              ctx.font = "700 46px \"M PLUS Rounded 1c\", \"Hiragino Sans\", sans-serif";
+              ctx.fillStyle = "#141414";
+              ctx.textAlign = "right";
+              ctx.textBaseline = "alphabetic";
+              ctx.fillText(String(idNo), 1004, 80);
+              ctx.textAlign = "left";
+            }
             /* メッセージ（手書き風・赤ペン色）。3行に収まるまで少しずつ小さくする */
             var lines = null, px = 58;
             while (px >= 30) {
@@ -1105,6 +1118,29 @@
             .then(function (j) {
               if (j && j.ok) {
                 if (isMsg) cfRemaining = Math.max(0, cfRemaining - 1); /* 送信できた分だけ残り枚数を減らす */
+                if (isMsg && j.no) {
+                  /* クラファン2段階目：受け口が採番したIDを入れた画像を作り直し、
+                     受け口の updatePhoto で記録済みの写真と差し替える。
+                     差し替えに失敗しても購入自体は成立しているので、完了画面は出す */
+                  return buildCardImage(message, now, j.no).then(function (idUrl) {
+                    var form2 = new URLSearchParams();
+                    form2.set("action", "updatePhoto");
+                    form2.set("no", String(j.no));
+                    form2.set("photo", idUrl);
+                    return fetch(RECEIVER, { method: "POST", body: form2 })
+                      .then(function (r) { return r.json(); })
+                      .then(function (j2) {
+                        var idOk = !!(j2 && j2.ok);
+                        if (idOk) photoData = idUrl; /* 完了画面にはID入りの最終画像を出す */
+                        showDone({ mode: mode, name: buyerName, email: email, store: storeName, date: dateStr, state: "ok", no: j.no, message: message, idMissing: !idOk });
+                      })
+                      .catch(function () {
+                        showDone({ mode: mode, name: buyerName, email: email, store: storeName, date: dateStr, state: "ok", no: j.no, message: message, idMissing: true });
+                      });
+                  }).catch(function () {
+                    showDone({ mode: mode, name: buyerName, email: email, store: storeName, date: dateStr, state: "ok", no: j.no, message: message, idMissing: true });
+                  });
+                }
                 showDone({ mode: mode, name: buyerName, email: email, store: storeName, date: dateStr, state: "ok", no: j.no, message: message });
               } else {
                 showDone({ mode: mode, name: buyerName, email: email, store: storeName, date: dateStr, state: "ng", error: (j && j.error) || "", message: message });
@@ -1183,6 +1219,9 @@
               lead.textContent = "ありがとうございました。チケットが使われましたら、ご入力のメールアドレスへご連絡します。";
               if (hasMessage) {
                 list.appendChild(statusItem("ok", "送信済み", "カード画像はドライブの店舗フォルダへ保存され、購入者名と一緒に送信記録へ追加されます"));
+                if (result.idMissing) {
+                  list.appendChild(statusItem("na", "管理番号", "ID入りの画像への差し替えができなかったため、ID未記入の画像で記録されました。管理番号は No." + result.no + " です"));
+                }
                 /* クラファン：残り枚数に応じて、次へ進めるか完了かを表示する */
                 var againBtn = document.getElementById("btn-again");
                 if (cfRemaining > 0) {
