@@ -450,10 +450,6 @@
             </dl>
             <img id="done-photo" alt="送信したみらいチケット表面の写真" />
           </div>
-          <div class="summary" id="cf-summary" hidden>
-            <p style="margin:0;font-weight:800;">送信したカード画像</p>
-            <div id="cf-images-list"></div>
-          </div>
           <ul class="status-list" id="status-list"></ul>
           <a class="ghost-btn" id="btn-download" download>写真を保存する</a>
           <button type="button" class="ghost-btn" id="btn-again">もう1枚撮影する</button>
@@ -564,7 +560,7 @@
         /* ---------- クラファン個人URL（cfパラメータ付き） ----------
            残数はセッションではなくサーバー（受け口の照会 cfstatus）が正。
            後日に同じURLを開き直しても残数は戻らない。残り0なら入力フォームではなく、
-           送信済みカード画像を全て表示する完了画面にする */
+           完了メッセージだけの完了画面にする（送信済みカード画像の一覧は出さない） */
         var cfId = params.get("cf") || "";
         var cfPersonal = isCrowdfunding && !!cfId;
         var cfImages = [];        // サーバー側に記録済みのカード画像 {url, thumb}
@@ -1220,7 +1216,7 @@
             .then(function (j) {
               if (j && j.ok) {
                 if (isMsg) {
-                  /* 個人URLではサーバーが返した残数を正とし、記録された画像も完了画面用に控える */
+                  /* 個人URLではサーバーが返した残数を正とする（画像データは受け取るが完了画面には表示しない） */
                   if (cfPersonal && typeof j.cfRemaining === "number") cfRemaining = j.cfRemaining;
                   else cfRemaining = Math.max(0, cfRemaining - 1); /* 送信できた分だけ残り枚数を減らす */
                   updateCfRemaining(); /* 上部バナーとカード内の残り表示をその場で更新する */
@@ -1282,40 +1278,15 @@
           }
         });
 
-        /* ---------- クラファン個人URL：完了画面（送信済み画像の一覧） ---------- */
-        function renderCfImages() {
-          var box = document.getElementById("cf-summary");
-          var list = document.getElementById("cf-images-list");
-          if (!box || !list) return;
-          list.innerHTML = "";
-          var n = 0;
-          (cfImages || []).forEach(function (im) {
-            var url = (typeof im === "string") ? im : (im && im.url) || "";
-            var thumb = (typeof im === "string") ? cfThumb(im) : (im && (im.thumb || im.url)) || "";
-            if (!url) return;
-            var a = document.createElement("a");
-            a.href = url;
-            a.target = "_blank";
-            a.rel = "noopener";
-            var img = document.createElement("img");
-            img.src = thumb;
-            img.alt = "送信したカード画像";
-            img.loading = "lazy";
-            a.appendChild(img);
-            list.appendChild(a);
-            n++;
-          });
-          box.hidden = (n === 0);
-        }
+        /* ---------- クラファン個人URL：完了画面（メッセージのみ。カード画像の一覧は出さない） ---------- */
         /* 個人URLで残り0のまま開かれたとき：入力フォームではなく完了画面を出す */
         function showCfComplete() {
           document.getElementById("done-title").textContent = cfTotal + "枚すべて入力が終わりました";
-          document.getElementById("done-lead").textContent = cfTotal + "枚分のメッセージは、すべて受け付け済みです。ありがとうございました。送信したカード画像は下記のとおりです。";
+          document.getElementById("done-lead").textContent = cfTotal + "枚分のメッセージは、すべて受け付け済みです。ありがとうございました。";
           document.getElementById("done-summary-main").hidden = true;
           document.getElementById("status-list").innerHTML = "";
           document.getElementById("btn-download").hidden = true;
           document.getElementById("btn-again").hidden = true;
-          renderCfImages();
           document.getElementById("flow-view").hidden = true;
           document.getElementById("done-view").hidden = false;
           window.scrollTo({ top: 0 });
@@ -1324,7 +1295,6 @@
         /* ---------- 完了画面 ---------- */
         function showDone(result) {
           document.getElementById("done-summary-main").hidden = false;
-          document.getElementById("cf-summary").hidden = true;
           var isUse = (result.mode === "use");
           document.getElementById("label-name").hidden = isUse;
           document.getElementById("done-name").hidden = isUse;
@@ -1381,7 +1351,7 @@
                   title.textContent = cfTotal + "枚すべて入力が終わりました";
                   lead.textContent = cfTotal + "枚分のメッセージをすべて受け付けました。ありがとうございました。チケットが使われましたら、ご入力のメールアドレスへご連絡します。";
                   againBtn.hidden = true;
-                  renderCfImages(); /* 個人URLでは、送信済みのカード画像を全て並べる */
+                  /* 完了画面には送信済みカード画像の一覧は出さない（メッセージのみ） */
                 }
               } else {
                 list.appendChild(statusItem("ok", "送信済み", "写真はドライブの店舗フォルダへ保存され、購入者名と一緒に送信記録へ追加されます"));
