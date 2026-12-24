@@ -278,6 +278,7 @@
         border: 2px solid var(--line); border-radius: 10px; background: var(--surface);
       }
       .same-panel .same-note { font-size: 0.85rem; color: var(--muted); margin: 0 0 6px; }
+      .same-panel .same-warn { font-size: 0.85rem; font-weight: 700; color: var(--danger); margin: 10px 0 0; }
       .same-panel .same-progress { font-size: 0.95rem; font-weight: 700; color: var(--ink); margin: 8px 0 0; }
       .same-panel .same-error { font-size: 0.9rem; font-weight: 700; color: var(--danger); margin: 8px 0 0; }
       .same-panel .send-btn { margin-top: 12px; }
@@ -476,6 +477,7 @@
             <p class="same-note">直前に送信した内容（お名前・メール・メッセージ）で、そのまま送信します。1枚ごとに新しい管理番号のカード画像が作られます。</p>
             <p class="same-progress" id="same-progress" hidden></p>
             <p class="same-error" id="same-error" hidden></p>
+            <p class="same-warn">※連続で複数枚送信する場合、1枚ごとにIDを生成しながら送信するため、お時間をいただきます。</p>
             <button type="button" class="send-btn" id="btn-same-run">この内容で送信する</button>
             <button type="button" class="ghost-btn" id="btn-same-cancel">やめる</button>
           </div>
