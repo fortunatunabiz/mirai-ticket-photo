@@ -408,7 +408,7 @@
             <span class="badge">2</span>
             <h2>子どもへのメッセージ<span class="req">必須</span></h2>
           </div>
-          <p class="hint">チケットを受け取る子どもへのメッセージを、30文字までで入力してください。入力したメッセージは、いつものチケット表面のカードに手書きした形の<strong>画像</strong>になって、そのまま購入の記録として送信されます。日付欄には購入した日が自動で入ります。</p>
+          <p class="hint">チケットを受け取る子どもへのメッセージを、30文字までで入力してください。入力したメッセージは、いつものチケット表面のカードに手書きした形の<strong>画像</strong>になって、そのまま購入の記録として送信されます。日付欄には送信した日が自動で入ります。</p>
           <div class="field">
             <label for="message">メッセージ（30文字まで）</label>
             <textarea id="message" maxlength="30" placeholder="例：ごはんをたくさん食べて、元気に大きくなってね。応援してるよ。"></textarea>
@@ -423,7 +423,7 @@
             </p>
             <img id="card-preview-img" alt="メッセージを書き込んだ、みらいチケット表面のカード画像" />
             <figcaption>
-              <span>日付は購入した日が自動で入ります。IDは受付後に決まる番号が、送信後に自動で入ります（このプレビューでは「未記入」のまま表示されます）。</span>
+              <span>日付は送信した日が自動で入ります。IDは受付後に決まる番号が、送信後に自動で入ります（このプレビューでは「未記入」のまま表示されます）。</span>
             </figcaption>
           </figure>
         </section>
@@ -683,7 +683,7 @@
               ctx.font = cardFont(px);
               ctx.fillText(lines[i], 78, CARD_LINES[i].dotsY - 16);
             }
-            /* 日付欄：購入した日を自動で入れる（印刷済みの「20」の後ろに 年・月・日） */
+            /* 日付欄：送信した日を自動で入れる（印刷済みの「20」の後ろに 年・月・日） */
             ctx.font = "700 40px \"M PLUS Rounded 1c\", \"Hiragino Sans\", sans-serif";
             ctx.fillStyle = "#141414";
             ctx.textAlign = "center";
